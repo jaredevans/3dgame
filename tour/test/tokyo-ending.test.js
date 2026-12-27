@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PARK, LAND, PORTAL, FLIGHT, atPortal, flightAt, roofWorld, trail } from '../tokyo/flight.js';
+import { PARK, LAND, PORTAL, EDGE, FLIGHT, atPortal, flightAt, roofWorld, trail } from '../tokyo/flight.js';
 import { NEEDS_CARD, makeStory } from '../tokyo/story.js';
-import { ACTS, GAP, play } from '../tokyo/ending.js';
+import { ACTS, GAP, play, guttering } from '../tokyo/ending.js';
 import { TOKYO, layGone } from '../tokyo/place.js';
 import { ROOMS, roomWorld } from '../tokyo/rooms.js';
 
@@ -70,7 +70,7 @@ function run(s, from, dt = DT) { const g = play(s, from); let r = g.next(), t = 
 
 test('it wakes, leads you to the garage, brings the helicopter out, you both get in, it flies, and the door is lit', () => {
   const s = fake(); let seen = 0; s.shot = () => { seen++; }; const { end, t } = run(s, 'wake'); assert.ok(seen);
-  assert.equal(end, 'roof'); assert.ok(t > 90 && t < 190, `${t.toFixed(0)} s`);
+  assert.equal(end, 'roof'); assert.ok(t > 90 && t < 200, `${t.toFixed(0)} s`);
   const at = (k) => s.log.indexOf(k), order = ['rise', 'stand', 'accept', 'open', 'outside', 'aboard', 'land', 'take', 'install', 'sit', 'fade', 'fall', 'portal'];
   order.reduce((a, k) => { assert.ok(at(k) > a, `${k} comes in its turn: ${s.log}`); return at(k); }, -1);
   assert.deepEqual(s.last_portal, [1]);
@@ -128,4 +128,22 @@ test('it carries its power unit to the door and fits it there, sits, fades and f
   assert.ok(turn(at.facing, Math.atan2(s.saw.x - at.take.x, s.saw.z - at.take.z)) < 0.1, 'facing you as it takes it out');
   assert.equal(lit, 1);
   assert.ok(Math.hypot(s.android.x - s.you.x, s.android.z - s.you.z) > 1, 'it lies clear of your way through');
+});
+test('its work done, it walks a few steps to the wall of the roof, turns its back to it, and sits down against it (owner, 2026-12-27)', () => {
+  const s = fake({ room: null }), yaws = []; let from = null, at = null, backs = new Set(), went = 0;
+  s.install = () => { from = { ...s.android }; };
+  const put = s.put, walk = s.walk; s.put = (p) => { put(p); if (from && !at) yaws.push(p.yaw); s.yaw = p.yaw; }; s.walk = (p, v) => { if (from) { went += Math.hypot(p.x - s.android.x, p.z - s.android.z); s.yaw = p.yaw; } walk(p, v); };
+  s.sit = (k, back) => { at ??= { ...s.android, yaw: s.yaw }; backs.add(back); assert.deepEqual([s.android.x, s.android.z], [at.x, at.z]); };
+  run(s, 'roof');
+  assert.ok(went > 1.4 && went < 3.5, `${went} m`);
+  assert.ok(turn(at.yaw, -Math.PI / 2) < 1e-6, 'its back to the east wall, its face to the roof');
+  assert.deepEqual([...backs], [EDGE.x - at.x]); assert.ok(EDGE.x - at.x > 0.4 && EDGE.x - at.x < 0.9, 'the wall just behind it');
+  for (let i = 1; i < yaws.length; i++) assert.ok(turn(yaws[i], yaws[i - 1]) < 0.35, 'it turns, and does not jump round');
+  assert.equal(roofWorld.blocked(at.x - 0.9, at.z, 0.3), null, 'room for its legs');
+});
+test('the light round its chest is the last of its power (owner, 2026-12-27): steady at first, it flickers, ever weaker, and goes out for good', () => {
+  const at = (k) => guttering(k); assert.equal(at(0), 1); for (let k = 0; k < 0.4; k += 0.01) assert.equal(at(k), 1);
+  let dips = 0, was = 1, best = [0, 0]; for (let k = 0.4; k < 1; k += 0.002) { const v = at(k); assert.ok(v >= 0 && v <= 1); if (v < 0.25 && was >= 0.25) dips++; was = v; const half = k < 0.7 ? 0 : 1; best[half] = Math.max(best[half], v); }
+  assert.ok(dips >= 3 && dips <= 8, `${dips} dips`); assert.ok(best[1] < best[0]);
+  for (let k = 0.95; k <= 1; k += 0.01) assert.equal(at(k), 0); assert.equal(at(1), 0);
 });

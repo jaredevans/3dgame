@@ -2,7 +2,7 @@
 // its rooms and its street, as you are. (THREE is handed in)
 import { propModule } from './props.js';
 import { withTimeout } from '../hd-switch.js';
-import { LAB } from './ending.js';
+import { LAB, guttering } from './ending.js';
 
 const Q = Math.PI / 2, BUILD = 20000;   // ms, at most, for each
 const CLIPS = ['Idle', 'Walk', 'Run', 'Sitting', 'Stand up', 'Talking', 'Interact'];
@@ -40,7 +40,10 @@ function makeAndroid(THREE, figure, anim) {
   // the slot in its chest: dark, a cold rim round it; and lit, with the power unit in it
   const std = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...more });
   const slot = new THREE.Group(), unit = std('#020305', { emissive: '#7cc4ff', emissiveIntensity: 0 });
-  slot.add(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.02, 0.21), std('#2f6fb8', { emissive: '#3b8ae0', emissiveIntensity: 0.8 })), new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.022, 0.18), unit));
+  const edge = std('#2f6fb8', { emissive: '#3b8ae0' }), blue = edge.color.clone(), grey = new THREE.Color('#34373c');
+  const rim = (k) => { edge.emissiveIntensity = 0.8 * k; edge.color.lerpColors(grey, blue, k); };
+  rim(1);
+  slot.add(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.02, 0.21), edge), new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.022, 0.18), unit));
   figure.position.copy(bed); figure.quaternion.copy(flat);
   slot.position.set(0.42, TABLE + 0.31, -1.4);
   figure.updateMatrixWorld(true); slot.updateMatrixWorld(true);
@@ -53,17 +56,37 @@ function makeAndroid(THREE, figure, anim) {
   const hand = bones.find((b) => b.name === 'RightHand'), size = hand.getWorldScale(new V()).x;
   core.scale.setScalar(1 / size); core.position.divideScalar(size);
   hand.add(core);
-  // sitting on the ground, its legs out before it and its head down: of its lying pose
-  const slump = (() => {
+  // against a wall: on its way down it, its knees bent; sitting on the ground, one knee up, its hands beside it (further in, they'd reach the ground before it did); and slumped there, its light out.
+  // Each of its lying pose; how high it is and how far back, settle sees to
+  const bent = (turns) => {
     strike(lying);
-    const bend = (n, x, y = 0, z = 0) => { const b = bones.find((o) => o.name === n); if (b) { b.rotation.x += x; b.rotation.y += y; b.rotation.z += z; } };
-    bend('LeftUpLeg', -1.35); bend('RightUpLeg', -1.2); bend('LeftLeg', 0.35); bend('RightLeg', 0.75); bend('Spine', 0.12); bend('Spine1', 0.15); bend('Neck', 0.3); bend('Head', 0.25);
-    hips.position.y *= 0.17;
+    for (const [n, x, y = 0, z = 0] of turns) { const b = bones.find((o) => o.name === n); if (b) { b.rotation.x += x; b.rotation.y += y; b.rotation.z += z; } }
     const p = pose();
     strike(lying);
     return p;
-  })();
-  let from = null, spot = null;
+  };
+  const squat = bent([['LeftUpLeg', -1.3], ['RightUpLeg', -1.35], ['LeftLeg', 1.5], ['RightLeg', 1.6], ['LeftFoot', -0.2], ['RightFoot', -0.25], ['Neck', 0.15]]);
+  const seat = bent([['LeftUpLeg', -1.67], ['RightUpLeg', -2.66], ['LeftLeg', 0.1], ['RightLeg', 1.9], ['RightFoot', 0.1], ['Spine', -0.06], ['Neck', 0.12], ['Head', 0.05], ['LeftArm', 0, 0, 0.42], ['RightArm', 0, 0, -0.42]]);
+  const limp = bent([['LeftUpLeg', -1.67, 0.12], ['RightUpLeg', -1.69, -0.2], ['LeftLeg', 0.08], ['RightLeg', 0.12], ['Spine', 0.04, 0, 0.06], ['Spine1', 0.12, 0, 0.05], ['Neck', 0.42, 0, 0.1], ['Head', 0.4, 0, 0.12], ['LeftArm', 0, 0, 0.27], ['RightArm', 0, 0, -0.5]]);
+  let from = null, spot = null, wall = 0, start = 0;
+  // whatever its pose, its lowest point is on the ground, and its back `back` m behind where it stands: of its own skin
+  const at = new V(), extent = () => {
+    figure.position.copy(spot); figure.updateMatrixWorld(true);
+    const s = Math.sin(2 * Math.atan2(figure.quaternion.y, figure.quaternion.w)), c = Math.cos(2 * Math.atan2(figure.quaternion.y, figure.quaternion.w));
+    let low = Infinity, back = -Infinity;
+    figure.traverse((o) => {
+      if (!o.isMesh || !o.visible) return;
+      for (let i = 0, n = o.geometry.attributes.position.count; i < n; i += 2) {
+        o.getVertexPosition(i, at).applyMatrix4(o.matrixWorld);
+        low = Math.min(low, at.y - spot.y); back = Math.max(back, -(at.x - spot.x) * s - (at.z - spot.z) * c);
+      }
+    });
+    return { low, back, s, c };
+  };
+  const settle = (back) => {
+    const e = extent(), by = e.back - (back ?? wall);
+    figure.position.set(spot.x + e.s * by, spot.y - e.low, spot.z + e.c * by);
+  };
 
   const play = (name, more) => { if (playing === name) return; playing = name; anim?.play(name, { fade: 0.25, ...more }); };
   const upright = (x, y, z, yaw) => { figure.position.set(x, y, z); figure.quaternion.setFromAxisAngle(UP, yaw); };
@@ -74,7 +97,7 @@ function makeAndroid(THREE, figure, anim) {
       if (rested === awake && figure.parent === scene) return;
       scene.add(figure); figure.visible = true; asleep = !awake; playing = null; core.visible = false;
       anim?.mixer?.stopAllAction();
-      sees(awake); android.unit(awake ? 1 : 0);
+      sees(awake); rim(1); android.unit(awake ? 1 : 0);
       if (awake) { upright(LAB.stands.x, 0, LAB.stands.z, 0); play('Idle', { fade: 0 }); anim?.update(0); if (!anim) strike(lying); }
       else { strike(lying); figure.position.copy(bed); figure.quaternion.copy(flat); }
       rested = awake;
@@ -114,19 +137,23 @@ function makeAndroid(THREE, figure, anim) {
     hide() { figure.visible = false; },
     take() { android.unit(0); core.visible = true; },   // out of its chest, into its hand
     let() { core.visible = false; },
-    // k 0..1: down to the ground where it stands; its light going; and over on its side
-    sit(k) {
-      if (!from || k === 0) { from = pose(); spot = figure.position.clone(); asleep = true; }
-      strike(from, slump, ease(k));
+    // k 0..1: down to the ground, its back to the wall `back` m behind it; its eyes going out, its head sinking, and last the light round its chest; and slumped
+    sit(k, back) {
+      if (!from) { from = pose(); spot = figure.position.clone(); asleep = true; wall = back; start = extent().back; }
+      const e = ease(k);
+      if (e < 0.5) strike(from, squat, e * 2); else strike(squat, seat, e * 2 - 1);
+      settle(start + (wall - start) * ease(Math.min(1, k * 3)));
       if (k >= 1) from = null;
     },
-    fade(k) { sees(true, 1 - ease(k)); },
-    fall(k) {
-      const e = k * k, yaw = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI);
-      figure.quaternion.copy(yaw).multiply(new THREE.Quaternion().setFromAxisAngle(new V(0, 0, 1), 1.3 * e));
-      figure.position.copy(spot); figure.position.y += 0.13 * e;
+    fade(k) {
+      sees(true, 1 - ease(Math.min(1, k * 2))); rim(guttering(k)); strike(seat, limp, 0.3 * ease(k));
+      settle();
     },
-    reset() { rested = null; figure.parent?.remove(figure); },
+    fall(k) {
+      strike(seat, limp, 0.3 + 0.7 * k * k);
+      settle();
+    },
+    reset() { rested = from = null; figure.parent?.remove(figure); },
     update(dt) { if (!asleep && figure.visible) anim?.update(dt); },
   };
   return android;

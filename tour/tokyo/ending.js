@@ -3,7 +3,7 @@
 // in the door home, and is left behind. Pure: one act after another, each a generator that's handed the time gone by, dt, and tells a stage (index.js) what to
 // do. It speaks as they do in Shakespeare's plays, in lines of his where one fits
 // (owner, 2026-12-27). Everything in it takes a set time or is waited for only so long, so it always comes to an end.
-import { PARK, LAND, PORTAL, FLIGHT, flightAt, trail } from './flight.js';
+import { PARK, LAND, PORTAL, EDGE, FLIGHT, flightAt, trail } from './flight.js';
 import { NEEDS_CARD } from './story.js';
 
 export const GAP = 2;                    // m you keep behind it
@@ -22,6 +22,9 @@ function* beat(t, f = () => {}) {
 function* until(yes, most) { for (let u = 0; !yes() && u < most; u += Math.min(SLOWEST, yield)); return yes(); }
 const ease = (k) => k * k * (3 - 2 * k);
 function* tell(s, text) { s.say(text); yield* beat(1.5 + text.length * 0.055); }
+// how bright the light round its chest is, the last of its power, k 0..1 of the way to its end: it flickers, ever weaker, and goes out
+const DIPS = [[0.42, 0.46], [0.54, 0.56], [0.6, 0.67], [0.73, 0.76], [0.8, 0.88]], OFF = 0.93;
+export const guttering = (k) => (k >= OFF ? 0 : k < DIPS[0][0] ? 1 : DIPS.some(([a, b]) => k >= a && k < b) ? 0.08 : 1 - 0.75 * ((k - DIPS[0][0]) / (OFF - DIPS[0][0])));
 const face = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -153,7 +156,8 @@ const ACT = {
     s.put({ x: DOWN.x, z: DOWN.z + GAP + 0.3, yaw: 0 });
     yield* beat(0.6);
     // it stops by the door; takes the power unit out of its own chest; and with what's left in it, fits it in the slot there
-    const stop = { x: PORTAL.x + 1.1, z: PORTAL.z - 2.1 }, slot = { x: PORTAL.x + 0.74, z: PORTAL.z - 0.62 }, down = { x: PORTAL.x + 1.35, z: PORTAL.z - 1 };
+    const stop = { x: PORTAL.x + 1.1, z: PORTAL.z - 2.1 }, slot = { x: PORTAL.x + 0.74, z: PORTAL.z - 0.62 };
+    const wall = { x: EDGE.x - 0.76, z: PORTAL.z - 1.7 };   // where it sits down, its back to the east wall
     yield* follow(s, [{ x: DOWN.x + 0.1, z: -51.6 }, { x: PORTAL.x - 0.2, z: PORTAL.z - 3.4 }, stop], WALK);
     s.shot({ x: PORTAL.x + 2.7, y: LAND.y + 2.2, z: PORTAL.z - 4 }, { x: PORTAL.x + 0.3, y: LAND.y + 0.9, z: PORTAL.z - 0.4 });
     s.put({ ...stop, yaw: face(stop, PORTAL) });
@@ -171,17 +175,20 @@ const ACT = {
     yield* beat(1.1);
     s.install();
     yield* beat(2.4, (k) => s.portal(0.12 * k));
-    // then it sits down on the ground, its light goes, and it falls
-    yield* walks(s, [down], 0.6);
-    s.put({ ...down, yaw: Math.PI });
+    // then it goes a few steps to the wall of the roof, sits down against it, its light goes, and it slumps
+    s.shot({ x: PORTAL.x - 0.95, y: LAND.y + 1.6, z: PORTAL.z - 2.95 }, { x: PORTAL.x + 1.2, y: LAND.y + 0.85, z: PORTAL.z - 0.7 });   // (you're beside it, out of the way)
+    yield* walks(s, [{ x: slot.x + 0.3, z: slot.z - 0.6 }, wall], 0.8);
     s.say('Nay, grieve not. I was charged to bring thee home, and it is done.');
-    yield* beat(2.6, (k) => s.sit(k));
-    yield* beat(2.6);
+    const came = face({ x: slot.x + 0.3, z: slot.z - 0.6 }, wall);
+    yield* beat(0.9, (k) => s.put({ ...wall, yaw: came - (came + Q) * ease(k) }));
+    yield* beat(2.8, (k) => s.sit(k, EDGE.x - wall.x));
+    yield* beat(1.6);
     s.say('Out, out, brief candle! The rest is silence.');
-    yield* beat(3.8, (k) => s.fade(k));
+    yield* beat(4.6, (k) => s.fade(k));
     yield* beat(1.1, (k) => s.fall(k));
     yield* beat(1.2);
     yield* beat(3.2, (k) => s.portal(0.12 + 0.88 * k));
+    s.shot({ x: PORTAL.x - 1.4, y: LAND.y + 1.9, z: PORTAL.z - 5 }, { x: PORTAL.x + 0.9, y: LAND.y + 0.9, z: PORTAL.z - 0.9 });   // (from behind you, as you go to it)
     yield* youWalk(s, [{ x: PORTAL.x, z: PORTAL.z - 1.6 }]);
     s.lead({ x: PORTAL.x, z: PORTAL.z - 1.6, yaw: 0 });
     yield* beat(0.8);

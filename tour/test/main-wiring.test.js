@@ -425,3 +425,9 @@ test("Tokyo: a door's solid part is gone while it's looked at from inside its wa
   assert.match(read('tokyo/joinery.js').match(/export function entrance[\s\S]*?\n\}/)[0], /g\.userData\.solid = solid;/);
   assert.match(read('tokyo/index.js'), /function draw\(\) \{[\s\S]*?ways\.forEach\(\(e, i\) => \{ e\.userData\.solid\.visible = before\(doors\[i\], camera\.position\); \}\);[\s\S]*?renderer\.render\(scene, camera\);\n  \}/);
 });
+test('Tokyo: the android sits on the floor and against the wall, whatever its pose: held there every frame', () => {
+  const c = read('tokyo/company.js');
+  for (const k of ['sit', 'fade', 'fall']) assert.match(c.match(new RegExp(`\\n    ${k}\\(k[^\\n]*\\{[\\s\\S]*?\\n    \\},`))[0], /settle\(/, k);
+  assert.match(c, /fade\(k\) \{[^}]*rim\(guttering\(k\)\);/); assert.match(c.match(/\n    rest\([\s\S]*?\n    \},/)[0], /rim\(1\);/, 'lit again on another trip');
+  assert.match(read('tokyo/index.js'), /sit: android\.sit, fade: android\.fade, fall: android\.fall/);
+});

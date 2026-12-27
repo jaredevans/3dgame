@@ -207,7 +207,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     portal: home.userData.light,
   };
   // the roof as you walk it: round the android too, where it lies
-  const rooftop = { ...roofWorld, blocked: (x, z, r) => roofWorld.blocked(x, z, r) ?? (Math.hypot(x - android.figure.position.x, z - android.figure.position.z) < r + 0.3 ? 'the android' : null) };
+  const rooftop = { ...roofWorld, blocked: (x, z, r) => roofWorld.blocked(x, z, r) ?? (Math.hypot(x - android.figure.position.x + 0.45, z - android.figure.position.z) < r + 0.5 ? 'the android' : null) };
   function begin(act) { words.closeKeypad(); company.busy = true; ending = play(acts, act); ending.next(); settle(); }
   const over = () => { ending = led = shot = null; company.busy = false; settle(); };   // you're your own again, where you are
   function stepEnding(dt) {

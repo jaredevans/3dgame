@@ -6,6 +6,7 @@ const Q = Math.PI / 2;
 export const PARK = { x: 6.2, y: 0.09, z: 23, yaw: -Q };                       // on the avenue, just out of the garage
 export const LAND = { x: -8.5, y: 60.25, z: -57.2, yaw: 0 };                   // on the roof, beside its plant room
 export const PORTAL = { x: -8, y: 60.25, z: -46, yaw: Math.PI };               // the door home, under the blue light
+export const EDGE = { x: -5.26, z: -45.26 };                                     // the inner faces of the wall round it, 1.2 m high: the east one, and the front
 // whether you're near enough to it to go through
 export const atPortal = (p) => Math.hypot(p.x - PORTAL.x, p.z - PORTAL.z) < 1.9;
 export const TOWER = { x: -14, z: -54 };
