@@ -1,7 +1,7 @@
-// The door in Downtown City that nothing points out (owner, 2026-12-27).
+// The door in Downtown City that nothing but the sign over it mentions (owner, 2026-12-27).
 const STEEL = '#2b2f36', BLUE = '#5aa8ff';
 
-// a plain steel door in its frame, no sign on it, light the colour of the tower's showing under it: its foot at the origin,
+// a plain steel door in its frame, light the colour of the tower's showing under it: its foot at the origin,
 // looking out along its +z -> a Group. (THREE is handed in: this file's rules are tested without it)
 export function buildDoor(THREE) {
   const g = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: STEEL, roughness: 0.55, metalness: 0.5 });
@@ -18,6 +18,37 @@ export function buildDoor(THREE) {
   spill.position.set(0, 0.03, 0.45); spill.userData.alwaysLit = true;
   g.add(spill);
   return g;
+}
+
+// the sign over it (owner, 2026-12-27), as its lines: before you've been through, and once you've come back. A weathered
+// board, lettered by hand, standing out a little from the wall over the door buildDoor makes -> a Mesh, whose
+// userData.write(lines) letters it afresh
+export const SIGN = { before: ['Beware all ye', 'who enter!'], after: ['Beware no more.'] };
+export function buildSign(THREE, lines) {
+  const W = 1.7, H = 0.68, cv = document.createElement('canvas'), c = cv.getContext('2d');
+  cv.width = 1024; cv.height = Math.round(1024 * H / W);
+  const map = new THREE.CanvasTexture(cv);
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const write = (say) => {
+    c.fillStyle = '#4a3524'; c.fillRect(0, 0, cv.width, cv.height);
+    for (let k = 0; k < 90; k++) {   // the grain, and the gaps between its three planks
+      c.fillStyle = k % 2 ? 'rgba(20,12,6,.16)' : 'rgba(150,115,80,.10)';
+      c.fillRect((k * 397) % 1024 - 200, (k * 61) % cv.height, 260 + (k * 83) % 500, 1 + k % 3);
+    }
+    c.fillStyle = 'rgba(12,7,3,.75)';
+    for (const y of [1, 2]) c.fillRect(0, (cv.height * y) / 3 - 2, cv.width, 4);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#e9dcc0';
+    c.font = "bold 150px 'Luminari', 'Papyrus', 'Palatino Linotype', Palatino, Georgia, serif";
+    say.forEach((line, i) => c.fillText(line, cv.width / 2, cv.height * (0.51 + 0.44 * (i - (say.length - 1) / 2)), cv.width * 0.92));
+    map.needsUpdate = true;
+  };
+  write(lines);
+  const wood = new THREE.MeshStandardMaterial({ color: '#3a2a1c', roughness: 0.95 });
+  const front = new THREE.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.18, roughness: 0.95 });   // (read by night too)
+  const board = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.06), [wood, wood, wood, wood, front, wood]);   // (its fifth side: +z)
+  board.name = 'the sign over the door'; board.userData.write = write;
+  board.position.set(0, 2.66, 0.09); board.rotation.z = -0.035;   // (hung a little crooked)
+  return board;
 }
 
 // where it is: in the City kit's own frame, in the blank side wall of a walk-up on the east street, looking out over the

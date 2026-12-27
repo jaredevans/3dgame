@@ -7,7 +7,7 @@ import { litAt, patchGlow, makeGlow, ALL } from '../tokyo/glow.js';
 import { ARRIVAL, arrivalAt } from '../tokyo/arrival.js';
 import { clockAngles } from '../tokyo/clocks.js';
 import { thin, walkedThrough, nearestOf } from '../tokyo/ghosts.js';
-import { atDoor, backAt, makeTrip } from '../tokyo/door.js';
+import { SIGN, atDoor, backAt, makeTrip } from '../tokyo/door.js';
 import { FOOT_VIEW, footCamera, tiltUp } from '../foot-view.js';
 import { PLACES } from '../world-data.js';
 import { hdPlaceOn } from '../hd-switch.js';
@@ -204,4 +204,10 @@ test('the camera tilts up only to make up for being stopped by the ground', () =
   assert.equal(tiltUp(-0.34, -0.36), 0);
   assert.equal(tiltUp(0.3, 0.3), 0);
   assert.ok(Math.abs(tiltUp(0.42, 0.24) - 0.18) < 1e-9);
+});
+
+// ---- the sign over the City's door (owner, 2026-12-27) ----
+test('the sign over the door warns you off, and once you have been and come back, no more', () => {
+  assert.equal(SIGN.before.join(' '), 'Beware all ye who enter!');
+  assert.equal(SIGN.after.join(' '), 'Beware no more.');
 });

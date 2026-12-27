@@ -55,7 +55,7 @@ import { RIDE_LEGS, RIDE_LAND, rideFor, rideLegEvents, rideLand, placeFarTrains 
 import { nearRide, makeRideRunner, parkVehicle, vehicleFoot, RIDE_REACH } from './ride-run.js';
 import { RIDE_BUILDERS } from './rides/index.js';
 import { roadJob, roadMesh } from './rides/road-mesh.js';
-import { DOOR, atDoor, backAt, buildDoor, makeTrip } from './tokyo/door.js';
+import { DOOR, SIGN, atDoor, backAt, buildDoor, buildSign, makeTrip } from './tokyo/door.js';
 
 // each train spec's cab, made for its leading vehicle (a steam cab is measured per locomotive model)
 const CABS = {
@@ -99,6 +99,7 @@ async function boot() {
   addEventListener('resize', fit);
   let tokyo = null;   // the other Tokyo (tokyo/index.js), once its door has been opened
   let away = () => false;   // whether you're there (set with its door, below)
+  let been = false, doorSign = null;   // whether you've been there and come back; the sign over the door, as last built
   // a new thing made ready to draw before it is first seen, so no frame waits on it: its shader programs compiled
   // against the scene (its lights, fog and shadows), off the main thread where the browser can
   // (KHR_parallel_shader_compile); then drawn once, whole and unculled (its hidden parts too: a place's lamp pools, lit
@@ -993,11 +994,13 @@ async function boot() {
     if (r.done && auto.on) autoLog('landed', { place: state.place });
   }
 
-  // ---- the door in Downtown City that nothing mentions, and the other Tokyo behind it (tokyo/; owner, 2026-12-27) ----
+  // ---- the door in Downtown City that nothing but its sign mentions, and the other Tokyo behind it (tokyo/; owner, 2026-12-27) ----
   // You go through behind a black veil. There, that world has the frame to itself (tokyoFrame), and the tour stands still
   // as it was left; coming back, you're in front of the door again.
   function cityDoor(place) {
     const door = buildDoor(THREE);
+    doorSign = buildSign(THREE, been ? SIGN.after : SIGN.before);
+    door.add(doorSign);
     door.position.set(DOOR.x, place.groundAt(...place.toWorld(DOOR.x + 1, DOOR.z)) - place.def.y, DOOR.z);
     door.rotation.y = DOOR.yaw;
     return door;
@@ -1008,6 +1011,7 @@ async function boot() {
     veil: (k) => { $('veil').style.opacity = k; },
     onAway(world) {
       tokyo = world;
+      toastLeft = 0;
       hideSound(true);
       keys.ignoreHeld(); stick.reset();   // (what's held down doesn't walk you on in there)
       player.exit();
@@ -1016,6 +1020,8 @@ async function boot() {
       tokyo.enter();
     },
     onHome() {
+      been = true;   // (the veil is closed: you find the sign changed)
+      doorSign?.userData.write(SIGN.after);
       tokyo.leave();
       document.body.classList.remove('away');
       $('chill').style.opacity = 0;

@@ -256,3 +256,21 @@ test("main.js: Tokyo's world is imported only as its door opens, and the tour st
   assert.match(near[0], /!auto\.on/);
   assert.match(src, /if \(!away\(\)\) hideSound\(document\.hidden\)/);
 });
+
+test("main.js: the City's door has the sign over it; the way home in Tokyo has none", () => {
+  const door = src.match(/function cityDoor\(place\) \{[\s\S]*?\n  \}/);
+  assert.ok(door, 'no cityDoor()');
+  assert.match(door[0], /buildSign\(THREE, been \? SIGN\.after : SIGN\.before\)/);
+  // it changes behind the closed veil as you come home; and a door that wouldn't open changes nothing
+  const home = src.match(/onHome\(\) \{[\s\S]*?\n    \},/), fail = src.match(/onFail\(err\) \{[\s\S]*?\n    \},/);
+  assert.match(home[0], /been = true;[^\n]*\n\s*doorSign\?\.userData\.write\(SIGN\.after\)/);
+  assert.doesNotMatch(fail[0], /been|SIGN/);
+  // "The door won't open", from a try before, isn't shown when you come home
+  assert.match(src.match(/onAway\(world\) \{[\s\S]*?\n    \},/)[0], /toastLeft = 0;/);
+  assert.doesNotMatch(readFileSync(new URL('../tokyo/index.js', import.meta.url), 'utf8'), /buildSign/);
+});
+
+test('main.js: what the City\'s door reads is there before any place is built', () => {
+  const at = src.indexOf('let been = false, doorSign = null;'), built = src.indexOf("if (id === 'city') place.group.add(cityDoor(place));");
+  assert.ok(at > 0 && built > 0 && at < built);
+});
