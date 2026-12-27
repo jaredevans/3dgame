@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inView, restless, spread, ring } from '../tokyo/ghosts.js';
-import { makeSteps } from '../tokyo/steps.js';
+import { makeSteps, wetAt, DRY } from '../tokyo/steps.js';
 import { ROOMS } from '../tokyo/rooms.js';
 
 const rnd = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -61,4 +61,10 @@ test('not for a shuffle, nor when you are set down somewhere else', () => {
   const s = makeSteps(() => 0), you = { x: 0, z: 0, yaw: 0 };
   for (let k = 0; k < 30; k++) { you.z += 0.05; assert.equal(s(0.05, { ...you }), null); for (let t = 0; t < 2; t += 0.05) assert.equal(s(0.05, { ...you }), null); you.z = 0; }
   you.x = 60; for (let t = 0; t < 3; t += 0.05) assert.equal(s(0.05, { ...you }), null);
+});
+test('a print shines as it is made, is plain to see for a good while, and dries away without a jump', () => {
+  assert.ok(wetAt(0).shine > 3 * wetAt(3).shine);
+  for (let t = 0; t < 20; t += 0.5) assert.ok(wetAt(t).opacity > 0.6 && wetAt(t).shine > 0.1, `${t}`);
+  assert.equal(wetAt(DRY).opacity, 0);
+  for (let t = 0; t < DRY; t += 0.05) { const a = wetAt(t), b = wetAt(t + 0.05); assert.ok(a.opacity >= b.opacity && a.opacity - b.opacity < 0.05 && a.shine - b.shine < 0.2); }
 });

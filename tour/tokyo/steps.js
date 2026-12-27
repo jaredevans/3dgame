@@ -20,25 +20,29 @@ export function makeSteps(random = Math.random) {
   };
 }
 
+// a print t s old: how much of it there is, and how it shines: brightly as it's made, so that it's seen, then as wet ground does
+export const DRY = 45;
+export const wetAt = (t) => ({ opacity: 0.85 * Math.min(1, Math.max(0, DRY - t) / 15), shine: 0.22 + 1.1 * Math.exp(-t * 1.6) });
+
 // the prints, wet, drying over DRY s: -> { group, lay({ x, z, yaw }), update(dt) }
-const MOST = 6, DRY = 45;
+const MOST = 6;
 export function makePrints(THREE, y) {
   const cv = document.createElement('canvas'), c = cv.getContext('2d'), group = new THREE.Group();
   cv.width = 64; cv.height = 128;
   c.fillStyle = '#fff'; c.filter = 'blur(2px)';
-  c.beginPath(); c.ellipse(32, 42, 19, 32, 0, 0, Math.PI * 2); c.fill();
-  c.beginPath(); c.ellipse(32, 100, 14, 18, 0, 0, Math.PI * 2); c.fill();
-  const map = new THREE.CanvasTexture(cv), flat = new THREE.PlaneGeometry(0.15, 0.33).rotateX(-Math.PI / 2).rotateY(Math.PI);
+  c.beginPath(); c.ellipse(32, 42, 17, 38, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(32, 104, 13, 20, 0, 0, Math.PI * 2); c.fill();
+  const map = new THREE.CanvasTexture(cv), flat = new THREE.PlaneGeometry(0.2, 0.46).rotateX(-Math.PI / 2).rotateY(Math.PI);
   const all = Array.from({ length: MOST }, () => {
-    const m = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ color: '#6f86b4', roughness: 0.08, metalness: 0.3, alphaMap: map, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-    m.visible = false; m.userData.left = 0; group.add(m);
+    const m = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ color: '#6f86b4', emissive: '#9fb6e6', roughness: 0.08, metalness: 0.3, alphaMap: map, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.visible = false; m.userData.old = DRY; group.add(m);
     return m;
   });
   let next = 0;
   return {
     group,
-    lay(p) { const m = all[next++ % MOST]; m.position.set(p.x, y + 0.012, p.z); m.rotation.y = p.yaw; m.userData.left = DRY; m.visible = true; },
-    update(dt) { for (const m of all) if (m.visible) { m.userData.left -= dt; m.material.opacity = 0.85 * Math.min(1, m.userData.left / 15); m.visible = m.userData.left > 0; } },
+    lay(p) { const m = all[next++ % MOST]; m.position.set(p.x, y + 0.012, p.z); m.rotation.y = p.yaw; m.userData.old = 0; m.visible = true; },
+    update(dt) { for (const m of all) if (m.visible) { m.userData.old += dt; const w = wetAt(m.userData.old); m.material.opacity = w.opacity; m.material.emissiveIntensity = w.shine; m.visible = w.opacity > 0; } },
     clear() { for (const m of all) m.visible = false; },
   };
 }
