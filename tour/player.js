@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { KITS } from './config.js';
 import { kitModule, part } from './parts.js';
 import { stepWalker, RUN } from './walk.js';
-import { footControls, stepFootView, footCamera, FOOT_VIEW } from './foot-view.js';
+import { footControls, stepFootView, footCamera, insideRoom, FOOT_VIEW } from './foot-view.js';
 
 export async function makePlayer(scene, camera, dom, look) {
   const figure = await part(KITS.railway, 'engine-driver', { colorway: 'driver', oilCan: false });
@@ -71,7 +71,8 @@ export async function makePlayer(scene, camera, dom, look) {
     },
     height: FIGURE_HEIGHT,   // m, how tall he is
     figure,   // (the page draws him once at boot: a compile alone leaves his clipped variant to his first frame)
-    // input { fwd, right, run } (the keys); world { blocked, heightAt, inBounds }
+    // input { fwd, right, run } (the keys); world { blocked, heightAt, inBounds }, and for a room its `view`: { distance: the
+    // camera's from you, box: what it's to stay in }
     update(dt, input, world) {
       if (!state.on) return;
       const before = { x: state.x, z: state.z };
@@ -90,7 +91,8 @@ export async function makePlayer(scene, camera, dom, look) {
       const moving = steer.fwd !== 0 || steer.yawDelta !== 0;
       view = stepFootView(view, { moving, drag: drag.dx || drag.dy ? drag : null }, dt);
       drag.dx = 0; drag.dy = 0;
-      const want = footCamera(state, view, world.heightAt);
+      const want = footCamera(state, view, world.heightAt, world.view?.distance);
+      if (world.view) want.pos = insideRoom(want.pos, want.target, world.view.box);
       camPos.lerp(new THREE.Vector3(want.pos.x, want.pos.y, want.pos.z), 1 - Math.exp(-dt * 12));
       camera.position.copy(camPos);
       camera.lookAt(target.set(want.target.x, want.target.y, want.target.z));

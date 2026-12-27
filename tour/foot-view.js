@@ -37,11 +37,10 @@ export function stepFootView(view, { moving, drag = null }, dt) {
 }
 
 // where the camera goes and what it looks at, for you at p { x, y, z, yaw } and the view; groundAt(x, z) keeps it out of
-// the ground
-export function footCamera(p, view, groundAt = () => -Infinity) {
+// the ground; d: how far back it stands
+export function footCamera(p, view, groundAt = () => -Infinity, d = FOOT_VIEW.distance) {
   const h = p.yaw + view.yaw, c = Math.cos(view.pitch);
   const target = { x: p.x, y: p.y + FOOT_VIEW.head, z: p.z };
-  const d = FOOT_VIEW.distance;
   const pos = { x: target.x - Math.sin(h) * c * d, y: target.y - Math.sin(view.pitch) * d, z: target.z - Math.cos(h) * c * d };
   pos.y = Math.max(pos.y, groundAt(pos.x, pos.z) + 0.4);
   return { pos, target };
@@ -50,3 +49,16 @@ export function footCamera(p, view, groundAt = () => -Infinity) {
 // how much further up to tilt the camera (rad) to look up as far as the view's pitch asks: near the ground the ground stops
 // it going lower, and it looks up less than that (now: how far up it does look)
 export const tiltUp = (pitch, now) => (pitch > 0 ? Math.max(0, pitch - now) : 0);
+
+// a camera at pos looking at target, kept in a room's box { min, max } (which the target's in): brought in along the line
+// between them, as far as it must be
+export function insideRoom(pos, target, { min, max }) {
+  let k = 1;
+  for (const a of ['x', 'y', 'z']) {
+    const by = pos[a] - target[a];
+    if (pos[a] > max[a]) k = Math.min(k, (max[a] - target[a]) / by);
+    if (pos[a] < min[a]) k = Math.min(k, (min[a] - target[a]) / by);
+  }
+  if (k === 1) return pos;
+  return { x: target.x + (pos.x - target.x) * k, y: target.y + (pos.y - target.y) * k, z: target.z + (pos.z - target.z) * k };
+}
