@@ -2,7 +2,8 @@
 // next. Where they are, where she leads, which of her five angles (life/geisha.js ANGLES) looks that way, and how she moves.
 // Pure: screens.js draws her.
 import { ROOMS, LOCKERS } from './rooms.js';
-import { lidsOf, geishaFrame } from '../life/geisha.js';
+import { CODE } from './story.js';
+import { VIEW, lidsOf, geishaFrame } from '../life/geisha.js';
 
 const Q = Math.PI / 2;
 // the lower ones, on posts by the ways you walk, W x H m, their middles at EYE
@@ -107,15 +108,17 @@ export function makeWays(search, now = () => performance.now()) {
 // ---- how she moves: every length of time by chance, never a loop. All in s ----
 const FRONT = 2, BLINK = 0.25, WINK = 0.9;
 const LOOK = [1.3, 3.2], AFTER = [0.12, 0.45], STEP = [0.2, 0.32], HOLD = [2.6, 5.5], BLINKS = [1.4, 3];
+const FLASH = [0.6, 0.9], FLASHES = [5, 14];   // the time flashes up on her screen: for so long, so long after the last
 const shutting = (t, dur) => (t <= 0 || t >= dur ? 0 : Math.round(4 * Math.min(1, 1.6 * Math.sin((Math.PI * t) / dur))) / 4);
 
 // pose(t, { near, gaze, view }): her at t s, t never going back. near: you're before her; gaze: the side you're on, -1..1 (1: the
-// viewer's right); view: the angle that looks the way to go (null: not known) -> as life/geisha.js makeMoves gives it
+// viewer's right); view: the angle that looks the way to go (null: not known) -> as life/geisha.js makeMoves gives it, and time: whether 3:07 is up
 export function makeGuide(random = Math.random) {
   const between = ([a, b]) => a + (b - a) * random();
   // doing: 'look' (out), 'wink', 'turn' (to `to`), 'hold', 'back'
   let doing = 'look', view = FRONT, to = FRONT, since = 0, dur = between(LOOK), blink = between([0.5, 1.5]);
   const own = random() * 100;   // (no two of her in step)
+  let shown = -Infinity, lit = 0, flash = between(FLASHES);
   const next = (at, what, long) => { since = at; doing = what; dur = long; };
   return (t, { near, gaze, view: way }) => {
     while (t >= since + dur) {
@@ -128,18 +131,37 @@ export function makeGuide(random = Math.random) {
       else { view += Math.sign(FRONT - view); next(at, view === FRONT ? 'look' : 'back', between(view === FRONT ? LOOK : STEP)); }
     }
     if (t >= blink + BLINK) blink = t + between(BLINKS);
+    // (while she looks out, and has time left to: her wink and her turn are never covered)
+    if (t >= flash && doing === 'look') { const long = between(FLASH); if (since + dur - t > long) { shown = t; lit = long; flash = t + long + between(FLASHES); } }
     const shut = doing === 'wink' ? 0 : shutting(t - blink, BLINK), wink = doing === 'wink' ? shutting(t - since, WINK) : 0, s = t + own, slip = s % 11;
     return {
       view, gaze: view === FRONT ? gaze : 0,
       sway: Math.round(2 * Math.sin(s * 0.6)), lids: [shut, Math.max(shut, wink)], smile: doing === 'wink', swing: Math.sin(s * 1.9),
+      time: t < shown + lit,
       glitch: slip > 10.7 ? { y: Math.floor((s * 37) % 90), h: 9, dx: Math.floor(s * 12) % 2 ? 5 : -4 } : null,
     };
   };
 }
 
+// the time every clock stopped at, which is the panel's code (owner, 2026-12-27), over the picture `data`, that dims behind it:
+// each figure's rows, top to bottom, a bit a dot
+const FIGURES = { 0: [14, 17, 17, 17, 17, 17, 14], 3: [14, 17, 1, 6, 1, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8], ':': [0, 0, 1, 0, 1, 0, 0] }, DOT = 7, RED = [255, 52, 60];
+export function timeOver(data) {
+  const text = `${CODE[0]}:${CODE.slice(1)}`, wide = (c) => (c === ':' ? 1 : 5), all = [...text].reduce((n, c) => n + wide(c) + 1, -1);
+  for (let i = 0; i < data.length; i++) if (i % 4 < 3) data[i] *= 0.22;
+  let x0 = Math.floor((VIEW.w - all * DOT) / 2);
+  const y0 = Math.floor((VIEW.h - 7 * DOT) / 2);
+  for (const c of text) {
+    const w = wide(c) * DOT;
+    for (let y = 0; y < 7 * DOT; y++) for (let x = 0; x < w; x++) {
+      if (FIGURES[c][Math.floor(y / DOT)] >> (wide(c) - 1 - Math.floor(x / DOT)) & 1) data.set(RED, ((y0 + y) * VIEW.w + x0 + x) * 4);
+    }
+    x0 += w + DOT;
+  }
+}
 // what draws her: (data: a screen's pixels, pose) -> whether it did. sheet: her angles (life/future.js geishaSheet), or null: she's never drawn
 export function painter(sheet) {
   if (!sheet) return () => false;
   const lids = lidsOf(sheet);
-  return (data, pose) => { geishaFrame(sheet, lids, data, pose); return true; };
+  return (data, pose) => { geishaFrame(sheet, lids, data, pose); if (pose.time) timeOver(data); return true; };
 }

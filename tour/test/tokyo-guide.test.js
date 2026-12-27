@@ -2,8 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SCREENS, ROOM_SCREENS, WHERE, goalOf, sideOf, makeGuide, makeWays, roomAim, screenSolid } from '../tokyo/guide.js';
-import { makeStory } from '../tokyo/story.js';
+import { SCREENS, ROOM_SCREENS, WHERE, goalOf, sideOf, makeGuide, makeWays, roomAim, screenSolid, timeOver, painter } from '../tokyo/guide.js';
+import { makeStory, CODE } from '../tokyo/story.js';
+import { SPRITE, VIEW } from '../life/geisha.js';
 import { ROOMS, LOCKED } from '../tokyo/rooms.js';
 import { findPath } from '../autopath.js';
 
@@ -165,4 +166,47 @@ test('no way found: not known, for good, and nothing throws', () => {
   for (let k = 0; k < 9; k++) { ways.view(0, s); ways.step(5); }
   assert.equal(ways.view(0, s), null);
   assert.equal(ways.view(SCREENS.findIndex((k) => !k.from), s), null);
+});
+
+// ---- 3:07 (owner, 2026-12-27: the panel's code, flashed now and then) ----
+const flashes = (p) => p.reduce((all, q, i) => { if (q.time && !p[i - 1]?.time) all.push({ at: q.t, s: 0 }); if (q.time) all.at(-1).s = q.t - all.at(-1).at + 0.05; return all; }, []);
+test('now and then the time flashes up, by chance: long enough to read, never as she winks or turns, near you or not', () => {
+  for (const at of [{ near: true, gaze: 0, view: 4 }, { near: false, gaze: 0, view: null }]) {
+    const p = watch(3, at, 600), f = flashes(p), gaps = f.slice(1).map((q, i) => q.at - f[i].at);
+    assert.ok(f.length > 25 && f.length < 80, `${f.length} in 10 minutes`);
+    assert.ok(f.every((q) => q.s > 0.5 && q.s < 1.2), 'how long');
+    assert.ok(p.every((q) => !q.time || (q.view === 2 && !q.smile)));
+    assert.ok(new Set(gaps.map((g) => g.toFixed(0))).size > 5 && Math.min(...gaps) > 4, 'never a loop, nor a flicker');
+    assert.equal(p[0].time, false);
+  }
+  assert.notDeepEqual(flashes(watch(3, { near: true, gaze: 0, view: 4 })), flashes(watch(4, { near: true, gaze: 0, view: 4 })));
+});
+test('far off she is drawn but twice a second: a flash is still seen there, and still ends', () => {
+  const pose = makeGuide(rnd(8)); let on = 0, longest = 0, run = 0;
+  for (let t = 0; t < 600; t += 0.4) { run = pose(t, { near: false, gaze: 0, view: null }).time ? run + 1 : 0; on += run === 1; longest = Math.max(longest, run); }
+  assert.ok(on > 25 && longest <= 3, `${on}, ${longest}`);
+});
+test("it is the panel's own code, as a clock shows it, the right way round, she behind it", () => {
+  const { w, h } = VIEW, data = new Uint8Array(w * h * 4).fill(100);
+  timeOver(data);
+  const lit = (x, y) => data[(y * w + x) * 4] > 200, cols = [...Array(w).keys()].filter((x) => [...Array(h).keys()].some((y) => lit(x, y)));
+  assert.ok(cols[0] > 0 && cols.at(-1) < w - 1 && cols.length > w * 0.6, 'big, and all on the screen');
+  assert.ok(Math.abs(cols[0] + cols.at(-1) - (w - 1)) <= 1, 'in the middle');
+  const rowsLit = [...Array(h).keys()].filter((y) => cols.some((x) => lit(x, y))), size = rowsLit.length / 7, text = [];
+  for (let r = 0; r < 7; r++) text.push([...Array(19)].map((_, c) => (lit(cols[0] + Math.floor((c + 0.5) * size), rowsLit[0] + Math.floor((r + 0.5) * size)) ? '#' : '.')).join(''));
+  assert.equal(CODE, '307');
+  assert.deepEqual(text, [
+    '.###.....###..#####',
+    '#...#...#...#.....#',
+    '....#.#.#...#....#.',
+    '..##....#...#...#..',
+    '....#.#.#...#..#...',
+    '#...#...#...#..#...',
+    '.###.....###...#...']);
+  assert.ok(data[3] === 100 || data[3] === 255); assert.ok(data[0] < 60 && data[0] > 0, 'she is dim behind it');
+});
+test('drawn only while it flashes', () => {
+  const sw = SPRITE.w * SPRITE.views, sheet = new Uint8ClampedArray(sw * SPRITE.h * 4).fill(150), draw = painter(sheet), pose = makeGuide(rnd(2))(0, { near: false, gaze: 0, view: null });
+  const at = (time) => { const d = new Uint8Array(VIEW.w * VIEW.h * 4); draw(d, { ...pose, time }); return d; };
+  assert.ok(at(false).every((v) => v === 150 || v === 255)); assert.ok(at(true).some((v) => v < 60));
 });
