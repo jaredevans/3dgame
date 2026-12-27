@@ -115,3 +115,23 @@ test('the first thing found, in a room: they are at its door as you come out, th
   w.unease.out({ x: 0, z: 0 }, 0, false);
   assert.equal(w.ghosts.list.filter((g) => Math.hypot(g.object.position.x, g.object.position.z) < 1.5).length, 7);
 });
+
+const MANY = [...CROWD, ...Array.from({ length: 16 }, (_, i) => [50 + i, 50])];
+const about = (w, m, n = 0) => w.ghosts.list.filter((g) => { const d = Math.hypot(g.object.position.x - w.player.state.x, g.object.position.z - w.player.state.z); return d >= n && d < m; }).length;
+test('out of a room with something found: some at the door, and the others about you, walking to you; more of them the more you have', async () => {
+  const came = [];
+  for (const held of [1, 2, 3]) {
+    const w = await world(MANY); w.run(1, { held }); w.run(1, { room: true, held });
+    w.player.state = { x: 0, z: 0, yaw: 0 }; w.unease.out({ x: 0, z: 0 }, 0, false);
+    assert.equal(about(w, 1.5), 7); const others = about(w, 18.5, 5); assert.ok(others >= 5, `${others}`); came.push(others);
+    const far = () => w.ghosts.list.map((g) => Math.hypot(g.object.position.x, g.object.position.z)).filter((d) => d > 1.5 && d < 30).reduce((a, b) => a + b, 0), was = far();
+    w.run(3, { held }); assert.ok(far() < was - 2 * others, 'coming'); assert.equal(about(w, 1.5), 7, 'those at the door wait');
+    w.run(20, { held }); assert.equal(about(w, 18.5, 5), 0); assert.ok(about(w, 5) >= 7 + others);
+  }
+  assert.ok(came[0] < came[1] && came[1] < came[2]);
+});
+test('stand still in the dark and they come; led, none does', async () => {
+  const at = [[10, 12], [4, 20], [-4, 12], [4, 2], [12, 20], [-6, 4]];
+  const w = await world(at); w.run(45); assert.ok(about(w, 3) >= 3, `${about(w, 3)}`);
+  const l = await world(at), first = places(l.ghosts).map((p) => p.slice(0, 2)); l.run(45, { led: true }); assert.deepEqual(places(l.ghosts).map((p) => p.slice(0, 2)), first);
+});

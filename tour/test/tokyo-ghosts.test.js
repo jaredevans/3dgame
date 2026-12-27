@@ -1,7 +1,7 @@
 // What Tokyo's ghosts do while nobody looks (tokyo/ghosts.js), and the step too many (tokyo/steps.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inView, restless, spread, ring } from '../tokyo/ghosts.js';
+import { inView, restless, spread, ring, bold, setsOff, follow, walkedThrough, approach, makeGhosts } from '../tokyo/ghosts.js';
 import { makeSteps, wetAt, DRY } from '../tokyo/steps.js';
 import { ROOMS } from '../tokyo/rooms.js';
 
@@ -67,4 +67,65 @@ test('a print shines as it is made, is plain to see for a good while, and dries 
   for (let t = 0; t < 20; t += 0.5) assert.ok(wetAt(t).opacity > 0.6 && wetAt(t).shine > 0.1, `${t}`);
   assert.equal(wetAt(DRY).opacity, 0);
   for (let t = 0; t < DRY; t += 0.05) { const a = wetAt(t), b = wetAt(t + 0.05); assert.ok(a.opacity >= b.opacity && a.opacity - b.opacity < 0.05 && a.shine - b.shine < 0.2); }
+});
+
+// ---- the darker it is, the freer they are (owner, 2026-12-27) ----
+test('before the dark they are as they were: 2 s after you, and none sets off by itself; the darker, the longer, the further off, the more, the oftener', () => {
+  const none = bold(0); assert.equal(none.follow, 2); assert.equal(none.many, 0);
+  let b = bold(0.05); assert.ok(b.many >= 2);
+  for (let k = 0.1; k <= 1; k += 0.05) { const a = bold(k); assert.ok(a.follow > b.follow && a.many >= b.many && a.reach > b.reach && a.walk > b.walk && a.rest < b.rest, `${k}`); b = a; }
+  assert.ok(bold(1).follow >= 10 && bold(1).many >= 12 && bold(1).reach < 36 && bold(1).rest > 0.5);
+  const s = {}; walkedThrough(s, { x: 0, z: 0 }, { x: 0, z: 0 }, 9); walkedThrough(s, { x: 0, z: 0 }, { x: 0, z: 1 }, 9); assert.equal(s.left, 9);
+});
+test('one sets off by chance, when you are within its reach and not already by it; one at a door waits for you to go', () => {
+  const at = (dark, d, state = {}, r = rnd(4)) => { for (let t = 0; t < 200; t += 0.05) if (setsOff(state, 0.05, bold(dark), d, r)) return t; return null; };
+  assert.ok(at(0.4, 8) > 1); assert.ok(at(1, 8) < at(0.2, 8)); assert.notEqual(at(0.4, 8, {}, rnd(4e8)), at(0.4, 8, {}, rnd(9e8)));
+  assert.equal(at(0, 3), null); assert.equal(at(0.4, 35), null); assert.equal(at(0.4, 0.9), null);
+  assert.equal(at(1, 3, { guard: true }), null); assert.ok(at(1, 9, { guard: true }) !== null, 'you have gone: it comes after you');
+});
+test('it goes round what is in its way, never through it, and does not dither', () => {
+  for (const side of [1, -1]) {
+    const g = { x: 0, z: 0 }, s = { left: 60, side }, you = { x: 0.3, z: 12 }, free = (x, z) => !(Math.abs(x) < 3 && z > 4 && z < 6);
+    let far = 0;
+    for (let t = 0; t < 40; t += 1 / 60) { const was = { ...g }; far += follow(s, g, you, 1 / 60, free); assert.ok(free(g.x, g.z)); assert.ok(Math.hypot(g.x - was.x, g.z - was.z) < 0.02); }
+    assert.ok(Math.hypot(g.x - you.x, g.z - you.z) < 1, `${g.x}, ${g.z}`); assert.ok(far < 22, `${far} m`);
+  }
+});
+test('the others, as you come out: some way off, before the door, apart, facing you and with a clear way to you', () => {
+  for (const { door } of Object.values(ROOMS)) {
+    const at = { x: door.x + Math.sin(door.yaw) * 1.5, z: door.z + Math.cos(door.yaw) * 1.5 }, wall = (x, z) => Math.hypot(x - at.x - 5 * Math.sin(door.yaw + 0.8), z - at.z - 5 * Math.cos(door.yaw + 0.8)) > 1.2;
+    const all = approach(at, door.yaw, wall, 8, rnd(6)); assert.equal(all.length, 8);
+    all.forEach((g, i) => {
+      const d = Math.hypot(g.x - at.x, g.z - at.z); assert.ok(d >= 6 && d <= 18);
+      assert.ok(Math.cos(Math.atan2(g.x - at.x, g.z - at.z) - door.yaw) > 0.1, 'not behind the wall you came through');
+      assert.ok(Math.abs(Math.sin((Math.atan2(at.x - g.x, at.z - g.z) - g.yaw) / 2)) < 1e-6);
+      for (let k = 0; k <= 1; k += 0.05) assert.ok(wall(at.x + (g.x - at.x) * k, at.z + (g.z - at.z) * k));
+      for (const h of all.slice(i + 1)) assert.ok(Math.hypot(g.x - h.x, g.z - h.z) > 1);
+    });
+  }
+  assert.equal(approach({ x: 0, z: 0 }, 0, () => false, 8, rnd(1)).length, 0);
+});
+const crowd = (at, seed = 3) => makeGhosts({ Color: class {} }, at.map(([x, z]) => ({ object: { position: { x, y: 0, z }, rotation: { y: 0 }, visible: true, traverse() {} } })), [{ x: 0, z: 0 }], async () => null, rnd(seed));
+const spots = (g) => g.list.map((k) => ({ ...k.object.position, yaw: k.object.rotation.y }));
+test('in the dark those about you come to you, seen or not: at a walk, turning no faster than one turns, and never into each other or you', async () => {
+  const at = []; for (let i = 0; i < 20; i++) at.push([Math.sin(i) * (5 + i), Math.cos(i) * (5 + i)]);
+  const g = await crowd(at), you = { x: 0, z: 0 }, near = () => spots(g).filter((p) => Math.hypot(p.x, p.z) < 3).length; assert.equal(near(), 0);
+  let was = spots(g), most = 0;
+  for (let t = 0; t < 60; t += 1 / 60) {
+    g.update(you, 1 / 60, 1, () => true, eye(), 1);
+    const now = spots(g); let moving = 0;
+    now.forEach((p, i) => {
+      const d = Math.hypot(p.x - was[i].x, p.z - was[i].z); moving += d > 0; assert.ok(d < 1.06 / 60, `${d}`);
+      if (inView(eye(), was[i])) assert.ok(Math.abs(Math.sin((p.yaw - was[i].yaw) / 2)) < 0.03, 'no jerk');
+      assert.ok(Math.hypot(p.x, p.z) > 0.85);
+      if (d) for (let j = 0; j < now.length; j++) if (j !== i) assert.ok(Math.hypot(p.x - now[j].x, p.z - now[j].z) > 0.6 || Math.hypot(was[i].x - was[j].x, was[i].z - was[j].z) <= 0.75);
+    });
+    most = Math.max(most, moving); was = now;
+  }
+  assert.ok(near() >= 8, `${near()} came`); assert.ok(most <= bold(1).many && most > 5, `${most} at once`);
+});
+test('with no dark, in one minute, not one of them moves', async () => {
+  const g = await crowd([[3, 6], [-5, 9], [8, 12]]), first = spots(g);
+  for (let t = 0; t < 60; t += 0.05) g.update({ x: 0, z: 0 }, 0.05, 1, () => true, null, 0);
+  assert.deepEqual(spots(g), first);
 });

@@ -4,8 +4,9 @@
 import { ALL } from './glow.js';
 
 // all there is to tune. m: the circle at its widest; s: to sink to that; to close from there with one item in hand, two, three;
-// to open again, walking; it waits so long when you come out of a room, or wake; to go black at the end, and to see again
-export const DARK = { full: 42, sink: 6, close: [45, 38, 32], open: 13, wait: 5, black: 1.6, wake: 1.3 };
+// to open again, walking; it waits so long when you come out of a room, or wake; to go black at the end, and to see again.
+// dread: how dark it is for the ghosts, the circle at its widest, with one item, two, three (it's 1 as it closes)
+export const DARK = { full: 42, sink: 6, close: [45, 38, 32], open: 13, wait: 5, black: 1.6, wake: 1.3, dread: [0.25, 0.4, 0.55] };
 const MOVING = 0.5;   // m/s
 const clamp01 = (v) => Math.min(1, Math.max(0, v)), smooth = (k) => k * k * (3 - 2 * k);
 
@@ -30,6 +31,8 @@ export function makeDark() {
     get radius() { return on ? DARK.full * k + (ALL - DARK.full) * (1 - sunk) ** 2 : ALL; },
     get sky() { return 1 - smooth(sunk); },
     get level() { return 1 - smooth(sunk) * (0.86 - 0.46 * k); },
+    // how dark it is, for the ghosts (ghosts.js bold), 0..1
+    dread(held) { const least = DARK.dread[Math.min(DARK.dread.length, Math.max(1, held)) - 1]; return on ? smooth(sunk) * (least + (1 - least) * (1 - k)) : 0; },
     begin() { if (!on) { on = true; wait = DARK.wait; } },
     wake() { k = 1; wait = DARK.wait; caught = false; speed = 0; },
     step(dt, { moved, safe, held, hold = false }) {

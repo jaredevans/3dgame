@@ -96,3 +96,12 @@ test('going black by the dark and by a door at once, it is as black as the black
   byDoor(0.4); assert.equal(seen.at(-1), 0.4); byDoor(0); assert.equal(seen.at(-1), 0);
   const n = seen.length; byDark(0); byDoor(0); assert.equal(seen.length, n, 'nothing told twice');
 });
+
+test('how dark it is, for the ghosts: nothing before it begins; then more with each thing found, and most as it closes on you', () => {
+  const g = makeDark(); assert.equal(g.dread(3), 0);
+  g.begin(); assert.equal(g.dread(1), 0);
+  for (let t = 0; t < DARK.sink + 1; t += 0.05) g.step(0.05, { moved: 0.07, safe: false, held: 1 });
+  const [a, b, c] = [1, 2, 3].map((n) => g.dread(n)); assert.ok(a > 0.15 && b > a + 0.1 && c > b + 0.1 && c < 0.7, `${a} ${b} ${c}`);
+  let was = a; for (let t = 0; t < 70 && g.k > 0; t += 0.05) { g.step(0.05, { moved: 0, safe: false, held: 1 }); assert.ok(g.dread(1) >= was); was = g.dread(1); }
+  assert.ok(was > 0.99); g.wake(); assert.ok(g.dread(1) < a + 0.01);
+});
