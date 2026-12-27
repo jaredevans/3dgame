@@ -56,10 +56,10 @@ export function buildSign(THREE, lines) {
 export const DOOR = { x: 56, z: 16, yaw: Math.PI / 2, reach: 1.6 };
 
 // whether you (p) are at a door standing at spot { x, z, yaw }: in front of it, close to
-export function atDoor(p, spot) {
+export function atDoor(p, spot, reach = DOOR.reach) {
   const dx = p.x - spot.x, dz = p.z - spot.z, sin = Math.sin(spot.yaw), cos = Math.cos(spot.yaw);
   const out = dx * sin + dz * cos, along = dx * cos - dz * sin;
-  return out > 0 && out <= DOOR.reach && Math.abs(along) <= 0.9;
+  return out > 0 && out <= reach && Math.abs(along) <= 0.9;
 }
 
 // where you stand coming back through it, and the way you face: before it, along its wall. (Facing out from it, the camera

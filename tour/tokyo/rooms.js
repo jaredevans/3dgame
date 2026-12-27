@@ -174,7 +174,7 @@ export const LOCKERS = { x: -20.5, z: -2.4 };   // where you stand at the coin l
 // what there is to use where you stand (p) in the street -> { room } | { do: 'locker' } | { locked: true }, each with its
 // prompt; or null
 export function streetThing(p) {
-  for (const [id, r] of Object.entries(ROOMS)) if (atDoor(p, r.door)) return { room: id, prompt: 'Go in' };
+  for (const [id, r] of Object.entries(ROOMS)) if (atDoor(p, r.door, 2.4)) return { room: id, prompt: 'Go in' };
   if (Math.hypot(p.x - LOCKERS.x, p.z - LOCKERS.z) <= 1.3) return { do: 'locker', prompt: 'Look at the lockers' };
   if (LOCKED.some((d) => atDoor(p, d))) return { do: 'locked', locked: true, prompt: 'Try the door' };
   return null;

@@ -74,3 +74,8 @@ test('coming out, you stand clear of whatever is by the door', () => {
 test('every room\'s door in the street can be told for one: each has its name to go over it', () => {
   assert.deepEqual(Object.values(ROOMS).map((r) => r.sign), ['GARAGE', 'LABORATORY', 'RESIDENCE', 'CASINO']);
 });
+test("a room's door answers from a step before its porch, not only from in it", () => {
+  for (const [id, r] of Object.entries(ROOMS)) for (const [d, there] of [[0.8, true], [2.3, true], [2.7, false]]) {
+    assert.equal(streetThing({ x: r.door.x + Math.sin(r.door.yaw) * d, z: r.door.z + Math.cos(r.door.yaw) * d })?.room === id, there, `${id} ${d}`);
+  }
+});

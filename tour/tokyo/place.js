@@ -17,6 +17,8 @@ export const TOKYO = {
     [-4, -1.75, -25.5, -21.75], [9.75, 12, -25.5, -21.75]].map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1 })),
   // the glass tower with a flat roof, not the kit's stepped one: there's to be room on it
   rows: { 'glass-office-tower': { crown: 'flat' } },
+  // what stood before the casino's door, moved along: a string of lanterns by one of its posts, and a street lamp
+  moved: [{ part: 'hanging-lantern-string', x: -44, z: 10.6, to: -47 }, { part: 'avenue-street-light', x: -40, z: 8.6, to: -36.5 }],
   clear: SITE,   // (the garage's)
   // where you come in: the middle of the crossing, facing the glass tower and looking up (pitch, rad) past yourself at the skyline; the view comes down as you move
   arrive: { x: 4, z: 12, yaw: Math.PI, pitch: 0.42 },
@@ -38,6 +40,13 @@ export const TOKYO = {
 // the same one if there's nothing to lay
 export const layRows = (layout, rows) => (rows
   ? layout.map((r) => (rows[r.part] ? { ...r, params: { ...r.params, ...rows[r.part] } } : r)) : layout);
+
+// a kit's layout with some of its rows, each known by its part and where it stands, moved along the x axis (moved:
+// [{ part, x, z, to: the new x }]) -> a new layout, or the same one if there's nothing to move
+export const layMoved = (layout, moved) => (moved ? layout.map((r) => {
+  const m = moved.find((k) => k.part === r.part && Math.abs(k.x - r.x) < 0.1 && Math.abs(k.z - r.z) < 0.1);
+  return m ? { ...r, x: m.to } : r;
+}) : layout);
 
 // where you may walk: on the kit's paving (its tiles' top, PAVED m up; its own ground lies a metre lower), nowhere else
 const PAVED = 0.05;

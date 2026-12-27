@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ROOMS, SIZES, roomWorld, thingNear, outline } from '../tokyo/rooms.js';
-import { TOKYO, layClear, walkable } from '../tokyo/place.js';
+import { TOKYO, layClear, layMoved, walkable } from '../tokyo/place.js';
 import { findPath, PATH } from '../autopath.js';
 import { FOOT_VIEW, footCamera, insideRoom } from '../foot-view.js';
 
@@ -85,4 +85,12 @@ test('the footbridge on the way to the lab is walked under: only its posts and i
   const w = walkable({ kitPlace: { surfaceAt: () => 'tile' }, blocked: () => null });
   for (let x = -1; x <= 9; x += 0.5) for (let z = -36; z <= -20; z += 0.5) if (x > -0.6 && x < 8.6) assert.equal(w.blocked(x, z, 0.35), null, `${x},${z}`);
   for (const [x, z] of [[-1.5, -32.7], [9.5, -32.7], [-3, -26.7], [11, -26.7], [-3, -24], [11, -23]]) assert.equal(w.blocked(x, z, 0.35), 'pedestrian-footbridge', `${x},${z}`);
+});
+test("the lanterns and the lamp that stood before the casino's door are moved along; nothing else is", () => {
+  const rows = [{ part: 'hanging-lantern-string', x: -44, z: 10.6, ry: -180 }, { part: 'hanging-lantern-string', x: -44, z: -2.6 }, { part: 'avenue-street-light', x: -40, z: 8.6 }, { part: 'avenue-street-light', x: -40, z: 0.4 }];
+  const now = layMoved(rows, TOKYO.moved), d = ROOMS.casino.door;
+  assert.equal(now[0].ry, -180); assert.deepEqual([now[1], now[3]], [rows[1], rows[3]]); assert.equal(rows[0].x, -44);
+  assert.ok(now[0].x + 4.17 < d.x - 2 && now[0].x - 4.17 > -52, 'the string (8.34 m long) is clear of the porch and its sign');
+  assert.ok(Math.abs(now[2].x - d.x) > 2.5);
+  assert.equal(layMoved(rows, undefined), rows);
 });
