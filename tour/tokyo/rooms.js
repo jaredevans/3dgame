@@ -27,7 +27,7 @@ const rack = (x, z) => ({ id: 'small-server-rack-8ae0a4', x, z, yaw: -Q });
 const drum = (x, z) => ({ id: 'fuel-drum-d65fa4', x, z, yaw: 0 });
 const cone = (x, z) => ({ id: 'site-traffic-cone-d3ce94', x, z, yaw: 0 });
 
-// size: [w, h, d], m. door: where its door is in the street, and the way that looks out (you stand before it). enter: where
+// sign: what's written at its door in the street. size: [w, h, d], m. door: where its door is in the street, and the way that looks out (you stand before it). enter: where
 // you stand once in, and the way you face. props: y: m up (on something, or hung); solid: false: walked past, over or
 // under, or [w, d]: only so much of it is in your way. boxes: plain blocks of our own, { x, z, w, h, d, colour }. things:
 // what can be used, from within r m of (x, z); do: story.js's name for it. clock: { x, y, z, yaw }, all at 3:07
@@ -35,7 +35,7 @@ export const ROOMS = {
   // an ordinary garage, but for what's in it; and somebody has set a chair to face the corner. As in the street, the
   // avenue is to its -x: the shutter's there, the helicopter's nose to it
   garage: {
-    size: [16, 6, 16], door: { x: 18, z: 14, yaw: BACK }, enter: { x: -4, z: -5.6, yaw: 0 },
+    sign: 'GARAGE', size: [16, 6, 16], door: { x: 18, z: 14, yaw: BACK }, enter: { x: -4, z: -5.6, yaw: 0 },
     look: { wall: '#7d8187', floor: '#5b5e62', ceiling: '#4a4d52', lamp: '#dfe8ff', level: 1.1 },
     shutter: { z: 1, w: 10, h: 4.8 },
     props: [
@@ -56,7 +56,7 @@ export const ROOMS = {
   },
   // the lab on the glass tower's ground floor
   lab: {
-    size: [12, 3.4, 10], door: { x: -4, z: -54, yaw: Q }, enter: { x: 0, z: 2.8, yaw: BACK },
+    sign: 'LABORATORY', size: [12, 3.4, 10], door: { x: -4, z: -54, yaw: Q }, enter: { x: 0, z: 2.8, yaw: BACK },
     look: { wall: '#c9d0d2', floor: '#8b9497', ceiling: '#dfe4e4', lamp: '#d9f1ff', level: 0.9 },
     props: [
       { id: 'operating-table-af1a83', x: 0, z: -1.4, yaw: 0 }, { id: 'service-robot-93f82e', x: 0, z: -1.4, yaw: 0, y: 0.95, lie: true },
@@ -80,7 +80,7 @@ export const ROOMS = {
   },
   // MORI SAYO's flat: left in the middle of dinner
   flat: {
-    size: [9, 3.2, 8], door: { x: 12, z: -38, yaw: -Q }, enter: { x: 0, z: 1.9, yaw: BACK },
+    sign: 'RESIDENCE', size: [9, 3.2, 8], door: { x: 12, z: -38, yaw: -Q }, enter: { x: 0, z: 1.9, yaw: BACK },
     look: { wall: '#b9a78c', floor: '#7a5a3e', ceiling: '#cfc6b4', lamp: '#ffd9a0', level: 0.75 },
     props: [
       { id: 'dining-table-7af83a', x: 0, z: -0.9, yaw: 0 }, { id: 'dining-chair-530532', x: -0.4, z: -1.7, yaw: 0 }, { id: 'dining-chair-530532', x: 0.5, z: 0, yaw: 2.7 },
@@ -105,7 +105,7 @@ export const ROOMS = {
   },
   // the casino, all dark but one machine
   casino: {
-    size: [14, 3.8, 12], door: { x: -40, z: 12, yaw: BACK }, enter: { x: 0, z: 3.8, yaw: BACK },
+    sign: 'CASINO', size: [14, 3.8, 12], door: { x: -40, z: 12, yaw: BACK }, enter: { x: 0, z: 3.8, yaw: BACK },
     look: { wall: '#4b1f2c', floor: '#3a1520', ceiling: '#1c1216', lamp: '#8fa0ff', level: 0.22 },
     props: [
       ...[-4.6, -3.4, -2.2, -1, 0.2].map((z) => video(-6.6, z, Q)), ...[-4.6, -3.4, -2.2, -1].map((z) => stool(-5.5, z, -Q)),

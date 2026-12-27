@@ -18,7 +18,7 @@ import { buildDoor } from './door.js';
 import { withTimeout } from '../hd-switch.js';
 import { ROOMS, LOCKER, thingNear, streetThing } from './rooms.js';
 import { buildRoom } from './room.js';
-import { garageFront, locker7 } from './joinery.js';
+import { garageFront, entrance, locker7 } from './joinery.js';
 import { makeVisits, clearSpot } from './visits.js';
 import { makeStory, readSaved, ITEMS } from './story.js';
 import { makeKeep } from './keep.js';
@@ -88,7 +88,12 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
   look.shadows(home); scene.add(home);
   const garage = garageFront(THREE, TOKYO.garage, ROOMS.garage, 0.05), locker = locker7(THREE);
   locker.position.set(LOCKER.x, LOCKER.y, LOCKER.z);
-  for (const o of [garage, locker]) { look.shadows(o); scene.add(o); glow.add(o); }
+  const ways = Object.values(ROOMS).map(({ door, sign }) => {
+    const e = entrance(THREE, sign);
+    e.position.set(door.x, 0.05, door.z); e.rotation.y = door.yaw;
+    return e;
+  });
+  for (const o of [garage, locker, ...ways]) { look.shadows(o); scene.add(o); glow.add(o); }
   glow.add(place.group);
 
   // you, and a little light of your own, or you'd see nothing at first

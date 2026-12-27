@@ -16,11 +16,11 @@ export function writeBoard(THREE, w, h, { ground, ink, size, glow = 0, lines }) 
 }
 
 // a door in a wall, looking out along +z, its foot at the origin
-export function plainDoor(THREE, colour = '#5a4a3c') {
+export function plainDoor(THREE, colour = '#5a4a3c', lit = 0) {   // lit: how far it's seen in the dark
   const g = new THREE.Group(), m = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...more });
   const box = (w, h, d, x, y, z, mat) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); b.position.set(x, y, z); g.add(b); };
   const frame = m('#22252a');
-  box(1, 2.1, 0.05, 0, 1.05, 0.03, m(colour));
+  box(1, 2.1, 0.05, 0, 1.05, 0.03, m(colour, { emissive: colour, emissiveIntensity: lit }));
   box(0.09, 2.2, 0.1, -0.55, 1.1, 0.04, frame); box(0.09, 2.2, 0.1, 0.55, 1.1, 0.04, frame); box(1.19, 0.09, 0.1, 0, 2.17, 0.04, frame);
   box(0.12, 0.03, 0.05, 0.36, 1.02, 0.08, m('#9aa1aa', { metalness: 0.8, roughness: 0.35 }));
   return g;
@@ -37,6 +37,41 @@ export function shutter(THREE, w, h) {
   return g;
 }
 
+// the way into a room, from the street, so that it can't be taken for a window (owner, 2026-12-27): a dark porch with a solid
+// red door in it, light on the ground before it, its name over it, and a lit sign standing out from the wall, to be
+// read as you come along the street. Its foot at the origin against the wall, looking out along +z
+export function entrance(THREE, name) {
+  const g = new THREE.Group(), dark = new THREE.MeshStandardMaterial({ color: '#15181d', roughness: 0.6 }), lit = new THREE.MeshBasicMaterial({ color: '#ffe2a8' });
+  const box = (w, h, d, x, y, z, m = dark) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); };
+  box(2.3, 3.1, 0.12, 0, 1.55, 0.06);                                                                // behind it all
+  box(0.22, 3.1, 0.62, -1.15, 1.55, 0.31); box(0.22, 3.1, 0.62, 1.15, 1.55, 0.31); box(2.52, 0.16, 0.7, 0, 3.1, 0.35);
+  const door = plainDoor(THREE, '#c23a28', 0.75);
+  door.position.z = 0.13;
+  g.add(door);
+  box(1.5, 0.05, 0.12, 0, 2.99, 0.42, lit);
+  const ink = { ground: '#b3221a', ink: '#fff6e2', glow: 1 };
+  const over = writeBoard(THREE, 1.9, 0.42, { ...ink, size: 0.26, lines: [name] });
+  over.position.set(0, 2.58, 0.15);
+  g.add(over);
+  // the sign on the wall beside it, a letter to a line, read from both ways along the street
+  const H = 0.36 * name.length + 0.3;
+  box(0.1, H + 0.1, 0.72, 1.5, 3.3 + H / 2, 0.5);
+  for (const side of [-1, 1]) {
+    const b = writeBoard(THREE, 0.62, H, { ...ink, size: 0.3, lines: [...name] });
+    b.position.set(1.5 + side * 0.056, 3.3 + H / 2, 0.5); b.rotation.y = side * Math.PI / 2;
+    g.add(b);
+  }
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const c = cv.getContext('2d'), fade = c.createRadialGradient(64, 40, 4, 64, 48, 64);
+  fade.addColorStop(0, 'rgba(255,205,125,.85)'); fade.addColorStop(1, 'rgba(255,205,125,0)');
+  c.fillStyle = fade; c.fillRect(0, 0, 128, 128);
+  const light = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.6).rotateX(-Math.PI / 2), light);
+  pool.position.set(0, 0.03, 1.5);
+  g.add(pool);
+  return g;
+}
+
 // the garage from the street: site { x0, x1, z0, z1, h }, its room (rooms.js), PAVED m up
 export function garageFront(THREE, site, room, y) {
   const g = new THREE.Group(), w = site.x1 - site.x0, d = site.z1 - site.z0, x = (site.x0 + site.x1) / 2, z = (site.z0 + site.z1) / 2;
@@ -44,19 +79,9 @@ export function garageFront(THREE, site, room, y) {
   box(w, site.h, d, x, y + site.h / 2, z, '#83888e');
   box(w + 0.3, 0.35, d + 0.3, x, y + site.h, z, '#4a4e54');
   box(w + 0.1, 0.5, d + 0.1, x, y + 0.25, z, '#50545a');
-  const s = shutter(THREE, room.shutter.w, room.shutter.h), door = plainDoor(THREE, '#3b4b59');
+  const s = shutter(THREE, room.shutter.w, room.shutter.h);
   s.position.set(site.x0 - 0.1, y, z + room.shutter.z); s.rotation.y = -Math.PI / 2;
-  door.position.set(room.door.x, y, room.door.z - 0.06); door.rotation.y = room.door.yaw;
-  // a lamp over the door, and its light down the wall
-  const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.16), new THREE.MeshBasicMaterial({ color: '#ffe2a8' }));
-  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-  const c = cv.getContext('2d'), fade = c.createRadialGradient(64, 20, 2, 64, 40, 84);
-  fade.addColorStop(0, 'rgba(255,214,140,.75)'); fade.addColorStop(1, 'rgba(255,214,140,0)');
-  c.fillStyle = fade; c.fillRect(0, 0, 128, 128);
-  const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  lamp.position.set(room.door.x, y + 2.5, room.door.z - 0.1);
-  pool.position.set(room.door.x, y + 1.45, room.door.z - 0.075); pool.rotation.y = Math.PI;
-  g.add(s, door, lamp, pool);
+  g.add(s);
   return g;
 }
 

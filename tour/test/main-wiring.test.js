@@ -325,3 +325,6 @@ test("Tokyo: what was said in one place isn't still up in the next", () => {
   const index = read('tokyo/index.js');
   for (const f of ['onIn', 'onOut']) assert.match(index.match(new RegExp(`${f}\\([^)]*\\) \\{[\\s\\S]*?\\n?    \\},`))[0], /words\.hush\(\)/, f);
 });
+test('Tokyo: each room gets an entrance in the street, lit with the rest', () => {
+  assert.match(read('tokyo/index.js'), /Object\.values\(ROOMS\)\.map\(\(\{ door, sign \}\) => \{[\s\S]*?entrance\(THREE, sign\)/);
+});

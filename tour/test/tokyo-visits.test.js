@@ -71,3 +71,6 @@ test('coming out, you stand clear of whatever is by the door', () => {
   assert.deepEqual(clearSpot({ x: 5, z: 5 }, free), { x: 5, z: 5 });
   assert.deepEqual(clearSpot({ x: 1, z: 2 }, () => false), { x: 1, z: 2 });   // (nowhere: as good as any)
 });
+test('every room\'s door in the street can be told for one: each has its name to go over it', () => {
+  assert.deepEqual(Object.values(ROOMS).map((r) => r.sign), ['GARAGE', 'LABORATORY', 'RESIDENCE', 'CASINO']);
+});
