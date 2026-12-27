@@ -8,7 +8,8 @@ export function makeWords(doc, onCode) {
   let left = 0, open = false;
   const keypad = makeKeypad(3, onCode), show = () => { shown.textContent = keypad.text; };
   const words = {
-    say(text) { say.textContent = text; say.classList.add('on'); left = LINGER + text.length * PER_LETTER; },
+    // spoken: by the android: a subtitle
+    say(text, spoken = false) { say.textContent = text; say.classList.toggle('spoken', spoken); say.classList.add('on'); left = LINGER + text.length * PER_LETTER; },
     // what you hold, by name
     hold(names) { items.replaceChildren(...names.map((n) => Object.assign(doc.createElement('li'), { textContent: n }))); items.classList.toggle('on', names.length > 0); },
     get keypad() { return open; },

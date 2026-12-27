@@ -26,13 +26,17 @@ export function plainDoor(THREE, colour = '#5a4a3c', lit = 0) {   // lit: how fa
   return g;
 }
 
-// a roller shutter w x h m, shut, looking out along +z, the middle of its foot at the origin
+// a roller shutter w x h m, looking out along +z, the middle of its foot at the origin, with nothing to be seen behind it
+// -> a Group, with userData.open(k: 0 shut .. 1 rolled up)
 export function shutter(THREE, w, h) {
   const g = new THREE.Group(), n = Math.round(h / 0.16), slat = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.09, w, 6, 1).rotateZ(Math.PI / 2).scale(1, 1, 0.45), new THREE.MeshStandardMaterial({ color: '#8b939c', roughness: 0.55, metalness: 0.45 }), n);
   for (let k = 0; k < n; k++) slat.setMatrixAt(k, new THREE.Matrix4().makeTranslation(0, (k + 0.5) * h / n, 0));
   const rail = new THREE.MeshStandardMaterial({ color: '#33383f', roughness: 0.6, metalness: 0.4 });
   const box = (bw, bh, x, y) => { const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.16), rail); b.position.set(x, y, 0.02); g.add(b); };
-  g.add(slat);
+  const dark = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: '#020305' }));
+  dark.position.set(0, h / 2, -0.045);
+  g.add(slat, dark);
+  g.userData.open = (k) => { const left = Math.max(0.04, 1 - k); slat.scale.y = left; slat.position.y = h * (1 - left); };
   box(0.16, h, -w / 2 - 0.08, h / 2); box(0.16, h, w / 2 + 0.08, h / 2); box(w + 0.32, 0.4, 0, h + 0.2);
   return g;
 }
@@ -82,7 +86,20 @@ export function garageFront(THREE, site, room, y) {
   const s = shutter(THREE, room.shutter.w, room.shutter.h);
   s.position.set(site.x0 - 0.1, y, z + room.shutter.z); s.rotation.y = -Math.PI / 2;
   g.add(s);
+  g.userData.open = s.userData.open;
   return g;
+}
+
+// the door home, on the roof (door: door.js buildDoor's): dead, till light(k: 0..1) fills it -> a Group, with userData.light(k)
+export function portal(THREE, door, halo) {
+  const lamps = door.children.filter((o) => o.userData.alwaysLit), fill = new THREE.MeshBasicMaterial({ color: '#8cc8ff', transparent: true, depthWrite: false, fog: false });
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(1, 2.06), fill), shine = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: '#5aa8ff', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
+  pane.position.set(0, 1.07, 0.13); shine.position.set(0, 1.1, 0.2); shine.scale.set(4.4, 5.4, 1);
+  pane.renderOrder = 2;   // (over the light round it, which would cut through it)
+  door.add(pane, shine);
+  door.userData.light = (k) => { for (const o of [...lamps, pane, shine]) o.visible = k > 0; fill.opacity = 0.92 * k; shine.material.opacity = 0.75 * k; };
+  door.userData.light(0);
+  return door;
 }
 
 // locker 7 of the bank by the station, laid over the kit's: its number, its light, and once it's opened, its door standing

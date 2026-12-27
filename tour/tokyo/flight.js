@@ -6,6 +6,8 @@ const Q = Math.PI / 2;
 export const PARK = { x: 6.2, y: 0.09, z: 23, yaw: -Q };                       // on the avenue, just out of the garage
 export const LAND = { x: -8.5, y: 60.25, z: -57.2, yaw: 0 };                   // on the roof, beside its plant room
 export const PORTAL = { x: -8, y: 60.25, z: -46, yaw: Math.PI };               // the door home, under the blue light
+// whether you're near enough to it to go through
+export const atPortal = (p) => Math.hypot(p.x - PORTAL.x, p.z - PORTAL.z) < 1.9;
 export const TOWER = { x: -14, z: -54 };
 export const FLIGHT = 40;   // s
 
@@ -13,7 +15,10 @@ export const FLIGHT = 40;   // s
 // the roof with its tail to the west: the broadcast tower stands to the east
 const WAY = [[0, PARK.x, PARK.y, PARK.z, PARK.yaw], [2, 6.2, 1.3, 23, -Q], [7, 6.2, 17, 22, -2.3], [12, 5, 32, 10, -3.1], [19, 3.5, 54, -14, -3.14],
   [25, 0.5, 72, -36, -3.2], [31, -7.6, 75, -55, -4.2], [35.5, LAND.x, 69, LAND.z, -6], [FLIGHT, LAND.x, LAND.y, LAND.z, -Math.PI * 2]];
-const SEEN = [[0, 3.05, 14, 3], [4, 2.95, 14, 4], [8, 2.3, 15, 6], [12, 1.2, 16, 7], [18, 0.1, 17, 7], [25, -0.5, 18, 7], [31, -1.7, 18, 8], [36, -2.6, 17, 8], [FLIGHT, -2.5, 14, 7]];
+// (from ahead of it, looking back over the city it leaves)
+const SEEN = [[0, 3.05, 14, 3], [4, 3, 14, 4], [12, 3.05, 18, 11], [19, 3.2, 19, 12], [25, 3.45, 19, 10], [31, 3.7, 18, 8], [36, 3.75, 17, 8], [FLIGHT, 3.78, 14, 7]];
+// how far from the tower the lights are still on: the dark is close behind you
+const LIT = [[0, ALL], [4, 170], [9, 126], [12, 104], [19, 80], [25, 56], [33, 26], [FLIGHT, 24]];
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -43,7 +48,7 @@ export function flightAt(t) {
   return {
     x, y, z, yaw, pitch: clamp(on * 0.03, -0.2, 0.2) * up01, roll: clamp(-side * 0.03, -0.2, 0.2) * up01,
     cam: { x: x + Math.sin(from) * off, y: y + up, z: z + Math.cos(from) * off },
-    radius: t < 5 ? ALL : 145 - 121 * smooth(5, 37, t), sky: 1 - 0.7 * smooth(6, 36, t),
+    radius: through(LIT, t)[0], sky: 1 - 0.7 * smooth(6, 36, t),
   };
 }
 

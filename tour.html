@@ -113,6 +113,8 @@
   #say { position: fixed; left: 50%; bottom: 132px; transform: translateX(-50%); max-width: min(620px, 86vw); text-align: center; font-size: 19px; line-height: 1.45;
     color: #eef2fa; background: #000b; padding: 10px 20px; border-radius: 8px; opacity: 0; transition: opacity .35s; pointer-events: none; }
   #say.on { opacity: 1; }
+  /* what the android says: a subtitle, in the letters of an old play */
+  #say.spoken { background: none; bottom: 64px; max-width: min(860px, 90vw); font: italic 27px/1.35 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; color: #fff4d8; text-shadow: 0 0 3px #000, 0 2px 6px #000, 0 0 18px rgba(0,0,0,.9); }
   #items { position: fixed; left: 18px; top: 18px; margin: 0; padding: 0; list-style: none; display: none; gap: 8px; pointer-events: none; }
   #items.on { display: flex; }
   #items li { background: #000a; border-left: 3px solid #5aa8ff; border-radius: 4px; padding: 7px 14px; font-size: 14px; }

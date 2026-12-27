@@ -271,7 +271,7 @@ test("main.js: the City's door has the sign over it; the way home in Tokyo has n
 });
 
 test('main.js: what the City\'s door reads is there before any place is built', () => {
-  const at = src.indexOf('let been = false, doorSign = null;'), built = src.indexOf("if (id === 'city') place.group.add(cityDoor(place));");
+  const at = src.indexOf('let been = finished(() => localStorage), doorSign = null, friend = null;'), built = src.indexOf("if (id === 'city') place.group.add(cityDoor(place));");
   assert.ok(at > 0 && built > 0 && at < built);
 });
 
@@ -342,4 +342,32 @@ test('in a room you are not drawn while the camera is as good as in your head; a
 test('Tokyo: every light at its doors and lockers comes on with the rest, not before (glow.js can hold back only what glows)', () => {
   const s = read('tokyo/joinery.js');
   for (const m of s.matchAll(/MeshBasicMaterial\(\{([^}]*)\}/g)) assert.match(m[1], /transparent: true|color: '#0\d0\d0\d'/, m[1]);
+});
+// ---- how Tokyo ends (tokyo/ending.js, company.js) ----
+test('Tokyo: there is no way home but by the roof, and only when its door is lit', () => {
+  const index = read('tokyo/index.js');
+  assert.doesNotMatch(index, /nearHome|Temporary/);
+  assert.match(index, /story\.do\('home'\);\s*return 'home';/);
+  assert.match(index.match(/const thing = [\s\S]*?;\n/)[0], /ending \|\| visits\.busy \? null/);
+});
+test('Tokyo: while the android leads, no key of yours moves you, and an ending that breaks sets you down again', () => {
+  const index = read('tokyo/index.js');
+  assert.match(index, /if \(ending \|\| visits\.busy\) input = led \? \{ \.\.\.STILL, at: led \} : STILL;/);
+  assert.match(index, /catch \(err\) \{ console\.error\(err\); tokyo\.enter\(1e3\); \}/);
+  assert.match(read('player.js'), /const next = at \? [^\n]*: stepWalker\(state, steer, dt, world\);/);
+});
+test('Tokyo: one android and one helicopter, moved between its places; without its clips the android glides', () => {
+  assert.equal(read('tokyo/index.js').match(/makeCompany\(/g).length, 1);
+  assert.match(read('tokyo/room.js'), /filter\(\(p\) => !p\.own\)/);
+  assert.match(read('tokyo/company.js'), /animate\(figure, \{ clips: CLIPS \}\)\.catch\(\(\) => null\)/);
+});
+test("the android by the City's door comes only once you've been home by the roof, and is loaded only then", () => {
+  assert.doesNotMatch(src, /^import[^\n]*friend\.js/m);
+  assert.match(src, /let been = finished\(\(\) => localStorage\)/);
+  assert.match(src, /function befriend\(door\) \{\n\s*if \(!ACCOUNT_CDN \|\| !finished\(\(\) => localStorage\)\) return;[\s\S]*?import\('\.\/tokyo\/friend\.js'\)/);
+});
+test("what the android says is shown as subtitles, apart from what you find", () => {
+  assert.match(read('tokyo/words.js'), /say\(text, spoken = false\) \{[^\n]*classList\.toggle\('spoken', spoken\)/);
+  assert.match(read('tokyo/index.js'), /say: \(text\) => words\.say\(text, true\)/);
+  assert.match(read('../tour.html'), /#say\.spoken \{/);
 });

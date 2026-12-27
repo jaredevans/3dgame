@@ -71,13 +71,14 @@ export async function makePlayer(scene, camera, dom, look) {
     },
     height: FIGURE_HEIGHT,   // m, how tall he is
     figure,   // (the page draws him once at boot: a compile alone leaves his clipped variant to his first frame)
-    // input { fwd, right, run } (the keys); world { blocked, heightAt, inBounds }, and for a room its `view`: { distance: the
+    // input { fwd, right, run } (the keys; or at: { x, z, yaw }, where you're led to this frame); world { blocked, heightAt, inBounds }, and for a room its `view`: { distance: the
     // camera's from you, box: what it's to stay in }
     update(dt, input, world) {
       if (!state.on) return;
       const before = { x: state.x, z: state.z };
       const steer = footControls(input, dt);
-      const next = stepWalker(state, steer, dt, world);
+      const { at } = input, turn = at ? Math.atan2(Math.sin((at.yaw ?? state.yaw) - state.yaw), Math.cos((at.yaw ?? state.yaw) - state.yaw)) : 0;
+      const next = at ? { x: at.x, z: at.z, yaw: state.yaw + turn * Math.min(1, dt * 6) } : stepWalker(state, steer, dt, world);
       state.x = next.x; state.z = next.z; state.yaw = next.yaw;
       const moved = Math.hypot(state.x - before.x, state.z - before.z) / Math.max(dt, 1e-3);
       const ground = world.heightAt(state.x, state.z);
@@ -88,7 +89,7 @@ export async function makePlayer(scene, camera, dom, look) {
       anim.locomotion(Math.min(moved, RUN));
       anim.update(dt);
       // the camera: above and behind you while you walk, run or turn; standing still, where the mouse looks
-      const moving = steer.fwd !== 0 || steer.yawDelta !== 0;
+      const moving = steer.fwd !== 0 || steer.yawDelta !== 0 || (!!at && moved > 0.01);
       view = stepFootView(view, { moving, drag: drag.dx || drag.dy ? drag : null }, dt);
       drag.dx = 0; drag.dy = 0;
       const want = footCamera(state, view, world.heightAt, world.view?.distance);

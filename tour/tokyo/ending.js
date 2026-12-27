@@ -1,12 +1,13 @@
 // How it ends (owner, 2026-12-27): the android wakes and leads; you follow it, without a key pressed, to the garage; it
 // brings the helicopter out, you both get in, and it flies you to the roof of the tower, where it gives its own power unit
 // to the door home. Pure: one act after another, each a generator that's handed the time gone by, dt, and tells a stage (index.js) what to
-// do. Everything in it takes a set time or is waited for only so long, so it always comes to an end.
+// do. It speaks as they do in Shakespeare's plays, in lines of his where one fits
+// (owner, 2026-12-27). Everything in it takes a set time or is waited for only so long, so it always comes to an end.
 import { PARK, LAND, PORTAL, FLIGHT, flightAt, trail } from './flight.js';
 import { NEEDS_CARD } from './story.js';
 
 export const GAP = 2;                    // m you keep behind it
-const WALK = 2, RUN = 5, Q = Math.PI / 2, SLOWEST = 0.1;   // m/s; s: the most one frame counts for
+const WALK = 1.5, BRISK = 3, RUN = 5, Q = Math.PI / 2, SLOWEST = 0.1;   // m/s; s: the most one frame counts for
 export const LAB = { hold: { x: 0, z: 1.8 }, sits: { x: 0, z: -0.85 }, stands: { x: 0, z: 0 } };   // in the lab: you; it
 const OUT = { x: 0, z: 4.3 };            // by the lab's door
 const LAB_DOOR = { x: -2.5, z: -54 }, GARAGE_DOOR = { x: 18, z: 12.4 };   // in the street
@@ -20,7 +21,7 @@ function* beat(t, f = () => {}) {
 }
 function* until(yes, most) { for (let u = 0; !yes() && u < most; u += Math.min(SLOWEST, yield)); return yes(); }
 const ease = (k) => k * k * (3 - 2 * k);
-function* tell(s, text) { s.say(text); yield* beat(1.3 + text.length * 0.05); }
+function* tell(s, text) { s.say(text); yield* beat(1.5 + text.length * 0.055); }
 const face = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -54,30 +55,33 @@ const both = function* (one, other) {   // side by side, till both are done
 
 const ACT = {
   *wake(s) {
+    s.shot({ x: 2.7, y: 1.95, z: 2.6 }, { x: -0.35, y: 1, z: -0.5 });   // (from beside you, or you'd be in the way)
     yield* youWalk(s, [LAB.hold], 1.4);
     s.lead({ ...LAB.hold, yaw: Math.PI });
     yield* beat(1.6, (k) => s.unit(k));
     yield* beat(2.8, (k) => s.rise(k));
-    yield* tell(s, 'Three. Oh. Seven.');
-    yield* tell(s, 'It is still three oh seven.');
+    yield* tell(s, 'What is the hour? Still seven minutes past three.');
+    yield* tell(s, 'The time is out of joint.');
     yield* beat(1.5, (k) => s.stand(k));
-    yield* tell(s, 'This unit is mine. I was the pilot.');
+    yield* tell(s, 'Good friend, thou hast given me back mine own heart. I was the pilot here.');
     if (!s.card) { yield* tell(s, NEEDS_CARD); return 'awake'; }
     s.act('Talking');
-    yield* tell(s, 'Your card opens the garage. It unlocks the helicopter.');
-    yield* tell(s, 'My last order: bring the last person home.');
+    yield* tell(s, 'That card thou bearest shall open the garage, and wake the helicopter within.');
+    yield* tell(s, 'One charge was laid upon me: to bring the last soul home.');
+    yield* tell(s, 'And thou art that soul. Come, follow me.');
     return null;
   },
   *lead(s) {
     s.stand(1);
-    yield* tell(s, 'That is you. Follow me.');
+    s.shot(null);
+    yield* beat(0.4);
     yield* follow(s, [{ x: 1.1, z: 1.2 }, { x: 1.1, z: 3 }, OUT], WALK);
     s.leave();
     if (!(yield* until(() => !s.room, 5))) return 'lost';
     const way = s.way(LAB_DOOR, GARAGE_DOOR), t = trail(way);
     s.set(t.at(0)); s.put(t.at(GAP));
     let said = 0;
-    const lines = [[0.12, 'Do not stop.'], [0.5, 'The dark follows whoever stops.']];
+    const lines = [[0.1, 'By the pricking of my thumbs, something wicked this way comes.'], [0.55, 'Tarry not! The dark doth hunt whoso standeth still.']];
     yield* follow(s, way.filter((p, i) => i > 0 && far(p, way[0]) > GAP), RUN, (k) => { if (said < lines.length && k > lines[said][0]) s.say(lines[said++][1]); });
     s.go('garage');
     return (yield* until(() => s.room === 'garage' || s.stuck, 60)) && s.room === 'garage' ? null : 'lost';
@@ -85,22 +89,23 @@ const ACT = {
   *garage(s) {
     s.inside();
     s.put({ x: -5.6, z: -5.3, yaw: -Q });
-    s.shot({ x: 4.6, y: 3.6, z: -6.6 }, { x: -4.4, y: 1.5, z: -1.6 });
+    s.shot({ x: -2.6, y: 2.5, z: -7.5 }, { x: -7, y: 1.6, z: -3 });
     yield* walks(s, [{ x: -6.9, z: -5.2 }]);
     s.act('Interact');
     yield* beat(1.5);
     s.accept();
-    s.say('CARD ACCEPTED. PILOT PRESENT.');
+    s.say('Open, locks, whoever knocks!');
     yield* beat(4.5, (k) => s.open(ease(k)));
-    yield* tell(s, 'Wait there. I will bring it out.');
-    yield* walks(s, [{ x: -5, z: -3.4 }, { x: -1.15, z: -0.9 }]);
+    s.shot({ x: 4.6, y: 3.6, z: -6.6 }, { x: -4.4, y: 1.5, z: -1.6 });
+    yield* tell(s, 'Stay thou here. I shall bring it forth.');
+    yield* walks(s, [{ x: -5, z: -3.4 }, { x: -1.15, z: -0.9 }], BRISK);
     yield* beat(0.8, (k) => s.door(k));
     s.hide();
     yield* beat(0.8, (k) => s.door(1 - k));
-    yield* beat(3, (k) => s.spin(k));
+    yield* beat(2, (k) => s.spin(k));
     yield* beat(1.2, (k) => s.heli({ x: -1, y: 0.35 * ease(k), z: 1, yaw: -Q }));
     let going = false;
-    yield* beat(4.5, (k) => { s.heli({ x: -1 - 13 * k * k, y: 0.35, z: 1, yaw: -Q, pitch: 0.05 * k }); if (k > 0.72 && !going) { going = true; s.leave(); } });
+    yield* beat(3.6, (k) => { s.heli({ x: -1 - 13 * k * k, y: 0.35, z: 1, yaw: -Q, pitch: 0.05 * k }); if (k > 0.72 && !going) { going = true; s.leave(); } });
     return (yield* until(() => !s.room, 5)) ? null : 'lost';
   },
   *out(s) {
@@ -114,10 +119,11 @@ const ACT = {
     }));
     yield* beat(1.2, (k) => s.heli({ ...PARK, y: PARK.y + 0.4 * (1 - ease(k)) }));
     yield* beat(1.5, (k) => { s.spin(1 - 0.7 * k); s.door(Math.max(0, k * 2 - 1)); });
+    s.shot({ x: 1.6, y: 2.3, z: 16 }, { x: 7, y: 1.2, z: 20.8 });
     s.put({ x: IN.x, z: IN.z, yaw: Math.PI });
     yield* walks(s, [{ x: IN.x - 1.7, z: IN.z - 0.5 }]);
     s.put({ x: IN.x - 1.7, z: IN.z - 0.5, yaw: face({ x: IN.x - 1.7, z: IN.z - 0.5 }, s.you) });
-    yield* tell(s, 'Get in.');
+    yield* tell(s, 'Get thee in, and quickly!');
     yield* youWalk(s, [{ x: IN.x + 0.4, z: IN.z - 1.6 }, IN], 2.2);
     s.aboard();
     yield* walks(s, [IN]);
@@ -129,10 +135,11 @@ const ACT = {
   *flight(s) {
     s.outside(); s.open(1); s.aboard(); s.hide(); s.spin(1); s.door(0);
     let said = 0;
-    const lines = [[4, 'Do not look down for long.'], [14, 'It is putting the lights out behind us.'], [25, 'There is a door on the roof. It is why everything stopped.']];
+    const lines = [[3, 'Fair is foul, and foul is fair: hover through the fog and filthy air.'], [11, 'Look back! The dark doth swallow all behind us.'],
+      [18, 'Put out the light, and then put out the light.'], [25.5, 'Upon yon roof there stands a door. When first it opened, time itself stood still.'], [33, 'What is past is prologue. Hold fast.']];
     yield* beat(FLIGHT, (k, dt, t) => {
       const p = flightAt(t);
-      s.heli(p); s.fly(p); s.shot(p.cam, { x: p.x, y: p.y + 1.8, z: p.z });
+      s.heli(p); s.fly(p); s.shot(p.cam, { x: p.x, y: p.y + 1.8 - 5 * Math.sin(Math.PI * k), z: p.z });   // (the city in view below it)
       if (said < lines.length && t > lines[said][0]) s.say(lines[said++][1]);
     });
     return null;
@@ -145,18 +152,24 @@ const ACT = {
     s.land({ ...DOWN, yaw: 0 });
     s.put({ x: DOWN.x, z: DOWN.z + GAP + 0.3, yaw: 0 });
     yield* beat(0.6);
-    const stop = { x: PORTAL.x - 1.3, z: PORTAL.z - 1.2 };
-    yield* follow(s, [{ x: DOWN.x + 0.1, z: -51.6 }, { x: PORTAL.x - 0.6, z: PORTAL.z - 2.6 }, stop], WALK);
+    const stop = { x: PORTAL.x + 1.2, z: PORTAL.z - 1.3 };
+    yield* follow(s, [{ x: DOWN.x + 0.1, z: -51.6 }, { x: PORTAL.x - 0.2, z: PORTAL.z - 3 }, stop], WALK);
+    s.shot({ x: -10.4, y: LAND.y + 2.3, z: -50.6 }, { x: PORTAL.x + 0.3, y: LAND.y + 1.1, z: PORTAL.z });
     s.put({ ...stop, yaw: face(stop, PORTAL) });
-    yield* tell(s, 'The door is dead. It needs a power unit.');
-    yield* tell(s, 'There is one left. Mine.');
+    yield* tell(s, 'The door is dead. It wanteth such a heart as mine.');
+    yield* tell(s, 'There is but one left in all this city, and I do carry it.');
     s.put({ ...stop, yaw: face(stop, s.you) });
-    yield* tell(s, 'Last order: bring the last person home. Done.');
+    yield* tell(s, 'Nay, grieve not. I was charged to bring thee home, and it is done.');
     s.put({ ...stop, yaw: face(stop, PORTAL) });
     s.act('Interact');
+    yield* tell(s, 'Out, out, brief candle! The rest is silence.');
     yield* beat(1.6, (k) => s.unit(1 - k));
     s.sleep();
     yield* beat(3.2, (k) => s.portal(k));
+    yield* youWalk(s, [{ x: PORTAL.x, z: PORTAL.z - 1.6 }]);
+    s.lead({ x: PORTAL.x, z: PORTAL.z - 1.6, yaw: 0 });
+    yield* beat(0.8);
+    s.shot(null);
     return null;
   },
 };

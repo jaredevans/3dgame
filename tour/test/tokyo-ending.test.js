@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PARK, LAND, PORTAL, FLIGHT, flightAt, roofWorld, trail } from '../tokyo/flight.js';
+import { PARK, LAND, PORTAL, FLIGHT, atPortal, flightAt, roofWorld, trail } from '../tokyo/flight.js';
+import { NEEDS_CARD, makeStory } from '../tokyo/story.js';
 import { ACTS, GAP, play } from '../tokyo/ending.js';
 import { TOKYO, layGone } from '../tokyo/place.js';
 import { ROOMS, roomWorld } from '../tokyo/rooms.js';
@@ -68,7 +69,7 @@ function fake({ card = true, opens = true, room = 'lab' } = {}) {
 function run(s, from, dt = DT) { const g = play(s, from); let r = g.next(), t = 0; while (!r.done && t < 400) { r = g.next(dt); t += dt; } return { end: r.value, t }; }
 
 test('it wakes, leads you to the garage, brings the helicopter out, you both get in, it flies, and the door is lit', () => {
-  const s = fake(), { end, t } = run(s, 'wake');
+  const s = fake(); let seen = 0; s.shot = () => { seen++; }; const { end, t } = run(s, 'wake'); assert.ok(seen);
   assert.equal(end, 'roof'); assert.ok(t > 90 && t < 190, `${t.toFixed(0)} s`);
   const at = (k) => s.log.indexOf(k), order = ['rise', 'stand', 'accept', 'open', 'outside', 'aboard', 'land', 'sleep', 'portal'];
   order.reduce((a, k) => { assert.ok(at(k) > a, `${k} comes in its turn: ${s.log}`); return at(k); }, -1);
@@ -90,4 +91,29 @@ test('you follow at a walking distance, never jumping, and neither of you goes t
   assert.ok(s.steps.length > 300);
   for (const [room, moved] of s.steps) assert.ok(moved < 0.2, `${moved} in ${room}`);
   assert.ok(GAP >= 1.5 && GAP <= 3);
+});
+test('from the air you look back at the city, and the dark comes on close behind you, never past you', () => {
+  for (let t = 5; t <= 30; t += 0.5) {
+    const p = flightAt(t), d = Math.hypot(p.x + 14, p.z + 54);
+    assert.ok(p.cam.z < p.z - 8, `seen from ahead of it at ${t}`);
+    if (t >= 10) assert.ok(p.radius > d && p.radius < d + 40, `the dark's edge at ${t}: ${p.radius.toFixed(0)}, it is at ${d.toFixed(0)}`);
+  }
+});
+test('on the roof neither of you walks through anything, and you end where the door can be used', () => {
+  const s = fake({ room: null });
+  let on = false; const land = s.land; s.land = (p) => { on = true; land(p); };
+  s.check = (p, who) => { if (on) { assert.equal(roofWorld.blocked(p.x, p.z, 0.3), null, `${who} at ${p.x},${p.z}`); assert.ok(roofWorld.inBounds(p.x, p.z), `${who} at ${p.x},${p.z}`); } };
+  assert.equal(run(s, 'roof').end, 'roof');
+  assert.ok(s.android.x > PORTAL.x + 0.8, 'it stands clear of the skylight, where you see it');
+  assert.ok(atPortal(s.you), 'E takes you through from where you are left'); assert.ok(turn(s.you.yaw, 0) < 0.1, 'facing it');
+  assert.deepEqual(s.last_shot, [null]);
+});
+test("the android speaks as they do in Shakespeare's plays (owner, 2026-12-27): thou, never you; and still says plainly what's to be done", () => {
+  const said = []; for (const card of [true, false]) { const s = fake({ card }); s.say = (t) => said.push(t); run(s, 'wake'); }
+  said.push(makeStory({ awake: true, card: true }).do('android').text, NEEDS_CARD);
+  assert.ok(said.length > 14);
+  for (const t of said) assert.doesNotMatch(t, /\b(you|your|yours|does|has)\b/i, t);
+  const all = said.join(' ');
+  for (const plain of [/follow me/i, /card/i, /coin lockers/i, /station/i, /garage/i, /helicopter/i, /get thee in/i, /roof/i, /door/i, /home/i]) assert.match(all, plain);
+  assert.ok(said.every((t) => t.length <= 96), 'none too long to read as it goes by');
 });

@@ -4,7 +4,8 @@
 export const CODE = '307';   // the slot machine's keypad: the time on every clock (clocks.js)
 export const FACTS = ['garage', 'name', 'list', 'ticket', 'card', 'power', 'awake', 'done'];   // (awake: the android; done: you've been home by the roof)
 const NAME = 'MORI SAYO', FLAT = '1107', LOCKER = 7;
-export const NEEDS_CARD = 'The garage needs an access card. Look in the coin lockers, by the station.';   // (the android's)
+// (the android's: it speaks as they do in Shakespeare's plays: ending.js)
+export const NEEDS_CARD = 'The garage wanteth an access card. Seek it in the coin lockers, hard by the station.';
 export const ITEMS = { ticket: 'Locker ticket', card: 'Access card', power: 'Power unit' };
 
 // what was kept (a JSON text, or null) -> facts for makeStory: anything damaged, or not ours, is left out
@@ -33,7 +34,7 @@ export function makeStory(saved = null, onChange = () => {}) {
     android: () => {
       if (!has('power')) return say("It isn't breathing. It isn't meant to. The slot in its chest is empty.");
       if (learn('awake')) return { ...say('The power unit fits the slot in its chest.'), act: 'wake' };
-      return has('card') ? { ...say('You have the card. Follow me.'), act: 'lead' } : say(NEEDS_CARD);
+      return { ...say(has('card') ? 'Thou hast the card! Come, follow me.' : NEEDS_CARD), spoken: true, act: has('card') ? 'lead' : undefined };
     },
     // through the door on the roof: all forgotten but that you've been
     home: () => { facts.clear(); facts.add('done'); wrong = 0; onChange(); return say(''); },

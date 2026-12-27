@@ -1,0 +1,116 @@
+// The two that take you home (ending.js): the android and the helicopter. One of each, built with Tokyo and moved between
+// its rooms and its street, as you are. (THREE is handed in)
+import { propModule } from './props.js';
+import { withTimeout } from '../hd-switch.js';
+import { LAB } from './ending.js';
+
+const Q = Math.PI / 2, BUILD = 20000;   // ms, at most, for each
+const CLIPS = ['Idle', 'Walk', 'Run', 'Sitting', 'Stand up', 'Talking', 'Interact'];
+const TABLE = 0.95, SEAT = 0.57;        // m: the top of the table it lies on; how high its feet's level is as it sits on the edge
+const ID = { android: 'service-robot-93f82e', heli: 'helicopter-9d1986' };
+const ease = (k) => k * k * (3 - 2 * k);
+
+export const loadCompany = () => Promise.all([propModule(ID.android), propModule(ID.heli)]);
+
+export async function makeCompany(THREE, [robot, copter], animate, look) {
+  const [figure, craft] = await withTimeout(Promise.all([robot.createAsset({}), copter.createAsset({})]), BUILD, 'the android');
+  for (const o of [figure, craft]) look.shadows(o);
+  const anim = await withTimeout(animate(figure, { clips: CLIPS }).catch(() => null), BUILD, 'its clips').catch(() => null);
+  return { android: makeAndroid(THREE, figure, anim), heli: makeHeli(THREE, craft) };
+}
+
+function makeAndroid(THREE, figure, anim) {
+  const bones = [], visor = [], V = THREE.Vector3, UP = new V(0, 1, 0);
+  figure.traverse((o) => {
+    if (o.isBone) bones.push(o);
+    if (!o.isMesh) return;
+    o.frustumCulled = false;   // (its box is of its first pose)
+    if (/visor/.test(o.name)) o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+    if (/visor/.test(o.name)) visor.push(...[].concat(o.material).filter((m) => m.emissive));
+  });
+  const bright = visor.map((m) => [m.emissive.clone(), m.color.clone()]);
+  const sees = (yes) => visor.forEach((m, i) => { m.emissive.copy(bright[i][0]); m.color.copy(bright[i][1]); if (!yes) { m.emissive.setHex(0); m.color.multiplyScalar(0.12); } });
+  // lying along the table, its arms by its sides; and sitting on the edge of it
+  const pose = () => bones.map((b) => [b.quaternion.clone(), b.position.clone()]);
+  const strike = (a, b = a, k = 0) => bones.forEach((o, i) => { o.quaternion.slerpQuaternions(a[i][0], b[i][0], k); o.position.lerpVectors(a[i][1], b[i][1], k); });
+  const flat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V(0, 0, 1), new V(1, 0, 0), new V(0, 1, 0))), up = new THREE.Quaternion();
+  for (const b of bones) { if (b.name === 'LeftArm') b.rotation.z -= 1.22; if (b.name === 'RightArm') b.rotation.z += 1.22; }
+  const lying = pose(), hips = bones.find((b) => b.name === 'Hips'), bed = new V(-0.8, TABLE + 0.17, -1.4);
+  let sitting = null, rested = null, asleep = true, playing = null;
+  // the slot in its chest: dark, a cold rim round it; and lit, with the power unit in it
+  const std = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...more });
+  const slot = new THREE.Group(), unit = std('#020305', { emissive: '#7cc4ff', emissiveIntensity: 0 });
+  slot.add(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.02, 0.21), std('#2f6fb8', { emissive: '#3b8ae0', emissiveIntensity: 0.8 })), new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.022, 0.18), unit));
+  figure.position.copy(bed); figure.quaternion.copy(flat);
+  slot.position.set(0.42, TABLE + 0.31, -1.4);
+  figure.updateMatrixWorld(true); slot.updateMatrixWorld(true);
+  bones.find((b) => b.name === 'Spine2').attach(slot);
+
+  const play = (name, more) => { if (playing === name) return; playing = name; anim?.play(name, { fade: 0.25, ...more }); };
+  const upright = (x, y, z, yaw) => { figure.position.set(x, y, z); figure.quaternion.setFromAxisAngle(UP, yaw); };
+  const android = {
+    figure,
+    // where the story has it when nothing's going on: on the table, or standing by it
+    rest(scene, awake) {
+      if (rested === awake && figure.parent === scene) return;
+      scene.add(figure); figure.visible = true; asleep = !awake; playing = null;
+      sees(awake); android.unit(awake ? 1 : 0);
+      if (awake) { upright(LAB.stands.x, 0, LAB.stands.z, 0); play('Idle', { fade: 0 }); anim?.update(0); if (!anim) strike(lying); }
+      else { anim?.mixer?.stopAllAction(); strike(lying); figure.position.copy(bed); figure.quaternion.copy(flat); }
+      rested = awake;
+    },
+    put(scene, { x, z, yaw = figure.rotation.y }, y) { rested = null; if (figure.parent !== scene) scene.add(figure); figure.visible = true; asleep = false; upright(x, y, z, yaw); play('Idle'); },
+    // moving there at v m/s, turning as it goes
+    walk({ x, z, yaw }, v, y, dt) {
+      const now = 2 * Math.atan2(figure.quaternion.y, figure.quaternion.w), by = Math.atan2(Math.sin(yaw - now), Math.cos(yaw - now));
+      rested = null; playing = v > 0.1 ? 'on the move' : 'Idle';
+      upright(x, y, z, v > 0.1 ? now + by * Math.min(1, dt * 10) : now);
+      if (v > 0.1) anim?.locomotion(v); else anim?.play('Idle', { fade: 0.25 });
+    },
+    act(name) { play(name); },
+    unit(k) { unit.emissiveIntensity = 1.6 * k; },
+    // k 0..1: from lying on the table to sitting on its edge, its eyes coming on
+    rise(k) {
+      rested = null;
+      if (!sitting || k === 0) { asleep = true; if (anim) { playing = 'Sitting'; anim.play('Sitting', { fade: 0 }); anim.update(0.5); } sitting = pose(); }
+      const e = ease(k), hy = new V();
+      strike(lying, sitting, e);
+      figure.quaternion.slerpQuaternions(flat, up, e);
+      hy.copy(hips.position).applyQuaternion(figure.quaternion);
+      const from = new V(bed.x + lying[bones.indexOf(hips)][1].y, bed.y, bed.z), to = new V(LAB.sits.x, SEAT, LAB.sits.z).add(sitting[bones.indexOf(hips)][1]);
+      figure.position.lerpVectors(from, to, e).sub(hy);
+      figure.position.y += 0.12 * Math.sin(Math.PI * e);
+      sees(k > 0.35);
+      if (k >= 1) { asleep = false; sitting = null; }
+    },
+    // and from sitting there to standing before it
+    stand(k) {
+      rested = null; asleep = false;
+      if (k >= 1) { upright(LAB.stands.x, 0, LAB.stands.z, 0); play('Idle'); return; }
+      play('Stand up', { loop: false, fade: 0.1 });
+      const e = ease(k);
+      upright(LAB.stands.x, SEAT * (1 - e), LAB.sits.z + (LAB.stands.z - LAB.sits.z) * e, 0);
+    },
+    hide() { figure.visible = false; },
+    sleep() { asleep = true; sees(false); android.unit(0); },   // stopped where it stands
+    reset() { rested = null; figure.parent?.remove(figure); },
+    update(dt) { if (!asleep && figure.visible) anim?.update(dt); },
+  };
+  return android;
+}
+
+function makeHeli(THREE, craft) {
+  const part = (n) => craft.getObjectByName(n), main = part('rotor-main'), tail = part('rotor-tail'), side = part('door-right');
+  craft.rotation.order = 'YXZ';
+  craft.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (/^nav|^beacon/.test(m.name) && m.emissive) { m.emissive.set({ navRed: '#ff3a24', navGreen: '#46ff6e', navWhite: '#fff4e6', beacon: '#ff2a18' }[m.name] ?? '#ffffff'); m.emissiveIntensity = 1.4; } });
+  let turning = 0;
+  const heli = {
+    craft, out: false,   // out: it has left the garage
+    rest(scene) { if (craft.parent !== scene) scene.add(craft); heli.put({ x: -1, y: 0, z: 1, yaw: -Q }); heli.door(0); turning = 0; },
+    put({ x, y, z, yaw, pitch = 0, roll = 0 }) { craft.position.set(x, y, z); craft.rotation.set(pitch, yaw, roll); },
+    spin(k) { turning = k; },
+    door(k) { side.position.set(-0.07 * Math.min(1, k * 6), 0, -0.95 * k); },
+    update(dt) { if (turning) { main.rotation.y += dt * turning * 23; tail.rotation.x += dt * turning * 41; } },
+  };
+  return heli;
+}

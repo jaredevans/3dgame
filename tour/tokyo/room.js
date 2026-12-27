@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { hdLightPlace, updateHdLight } from '../hd.js';
 import { withTimeout } from '../hd-switch.js';
 import { ROOMS, roomWorld } from './rooms.js';
+import { LAB } from './ending.js';
 import { propModule, many } from './props.js';
 import { makeClock } from './clocks.js';
 import { writeBoard, plainDoor, shutter } from './joinery.js';
@@ -11,11 +12,11 @@ import { writeBoard, plainDoor, shutter } from './joinery.js';
 const COMPILE = 20000;   // ms: for a prop to be built, or the graphics made ready, at most
 const std = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...more });
 
-// ctx: { renderer, camera, player, story, picture: the canvas of you at the door }; job: the trip's (door.js makeTrip)
+// ctx: { renderer, camera, player, story, picture: the canvas of you at the door, company: company.js's }; job: the trip's (door.js makeTrip)
 // -> { id, scene, world, enter, frame(dt), dispose }
-export async function buildRoom(id, { renderer, camera, player, story, picture }, job) {
+export async function buildRoom(id, { renderer, camera, player, story, picture, company }, job) {
   const room = ROOMS[id], [W, H, D] = room.size, scene = new THREE.Scene(), modules = new Map();
-  await Promise.all([...new Set(room.props.map((p) => p.id))].map(async (k) => { modules.set(k, await propModule(k)); job.alive(); }));
+  await Promise.all([...new Set(room.props.filter((p) => !p.own).map((p) => p.id))].map(async (k) => { modules.set(k, await propModule(k)); job.alive(); }));
   if (job.off) throw new Error('given up on');
   job.building();
 
@@ -35,8 +36,8 @@ export async function buildRoom(id, { renderer, camera, player, story, picture }
   // what's in it: three or more of a thing are one drawing
   const make = (k) => withTimeout(Promise.resolve(modules.get(k).createAsset({})), COMPILE, k);
   const built = new Map(), same = new Map();
-  for (const p of room.props) {
-    if (p.lit || p.lie) { built.set(p, await make(p.id)); add(built.get(p), p.x, p.y ?? 0, p.z, p.yaw); }
+  for (const p of room.props.filter((q) => !q.own)) {
+    if (p.lit) { built.set(p, await make(p.id)); add(built.get(p), p.x, p.y ?? 0, p.z, p.yaw); }
     else same.set(p.id, [...same.get(p.id) ?? [], p]);
   }
   for (const [k, spots] of same) {
@@ -59,9 +60,10 @@ export async function buildRoom(id, { renderer, camera, player, story, picture }
   const { x, y, z, yaw } = room.clock;
   add(makeClock(THREE, 0.24), x, y, z, yaw, false);
 
-  const does = DRESS[id]({ add, scene, room, built, modules, picture, W, H, D });
+  const does = DRESS[id]({ add, scene, room, built, modules, picture, company, W, H, D });
+  const walls = roomWorld(room);
   const it = {
-    id, room, scene, world: roomWorld(room),
+    id, room, scene, world: { ...walls, blocked: (x, z, r) => walls.blocked(x, z, r) ?? does.blocked?.(x, z, r) ?? null }, open: does.open, accept: does.accept,
     // a frame: what moves in it, and what the story has changed
     frame(dt) {
       does.frame?.(dt);
@@ -71,44 +73,36 @@ export async function buildRoom(id, { renderer, camera, player, story, picture }
     },
   };
   // ready before it's seen, with you in it (you go back to the street after: index.js moves you in)
-  const from = player.figure.parent, seen = player.figure.visible;
   it.frame(0);
-  scene.add(player.figure); player.figure.visible = true;
+  const guests = [player.figure, company.android.figure].filter((f) => f.parent !== scene).map((f) => ({ f, from: f.parent, seen: f.visible }));   // (it may come in with you)
+  for (const { f } of guests) { scene.add(f); f.visible = true; }
   try {
     await withTimeout(renderer.compileAsync(scene, camera), COMPILE, 'the room');
     renderer.render(scene, camera);
-  } finally { from.add(player.figure); player.figure.visible = seen; }
+  } finally { for (const { f, from, seen } of guests) { if (from) from.add(f); else scene.remove(f); f.visible = seen; } }
   return it;
 }
 
 // what each has of its own -> { story(story): as it now stands; frame(dt) }
 const DRESS = {
-  garage({ add, room, W }) {
+  garage({ add, scene, room, company, W }) {
     const { z, w, h } = room.shutter;
-    add(shutter(THREE, w, h), -W / 2 + 0.06, 0, z, Math.PI / 2);
+    const door = add(shutter(THREE, w, h), -W / 2 + 0.06, 0, z, Math.PI / 2);
     const panel = writeBoard(THREE, 0.9, 0.5, { ground: '#0c0f12', ink: '#ff5a4a', size: 0.2, glow: 0.9, lines: ['CARD REQUIRED.', 'PILOT REQUIRED.'] });
     add(panel, -W / 2 + 0.03, 1.6, -5.2, Math.PI / 2, false);
-    return { story() {} };
+    const yes = add(writeBoard(THREE, 0.9, 0.5, { ground: '#0c0f12', ink: '#7dffb0', size: 0.2, glow: 0.9, lines: ['CARD ACCEPTED.', 'PILOT PRESENT.'] }), -W / 2 + 0.035, 1.6, -5.2, Math.PI / 2, false);
+    const accept = (ok) => { yes.visible = ok; };
+    accept(false);
+    return { open: door.userData.open, accept, story() { if (!company.busy) { door.userData.open(0); accept(false); } if (!company.heli.out) company.heli.rest(scene); } };
   },
-  lab({ add, room, built }) {
+  lab({ add, scene, room, company }) {
     const { x, y, z, yaw } = room.list;
     add(writeBoard(THREE, 1.5, 1, { ground: '#eef0ee', ink: '#20242b', size: 0.105, glow: 0.12, lines: ['STAFF', '', 'HAYASHI JUN          0412', 'MORI SAYO            1107', 'ONO TETSU             0903', 'KATO EMI               1520'] }), x, y, z, yaw, false);
-    // the android, on its back along the table, its arms by its sides
-    const [spot, robot] = [...built].find(([p]) => p.lie);
-    robot.rotation.set(0, 0, 0);
-    robot.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
-    robot.position.set(spot.x - 0.8, spot.y + 0.17, spot.z);
-    robot.traverse((o) => {
-      if (o.name === 'LeftArm') o.rotation.z -= 1.22;
-      if (o.name === 'RightArm') o.rotation.z += 1.22;
-      if (o.isSkinnedMesh) o.frustumCulled = false;
-    });
-    // the slot in its chest: dark, a cold rim round it
-    const slot = new THREE.Group(), rim = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.02, 0.21), std('#2f6fb8', { emissive: '#3b8ae0', emissiveIntensity: 0.8 }));
-    const hole = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.022, 0.18), new THREE.MeshBasicMaterial({ color: '#020305' }));
-    slot.add(rim, hole);
-    add(slot, spot.x + 0.42, spot.y + 0.31, spot.z, 0, false);
-    return { story() {} };
+    let up = false;   // whether it's standing there: then it's in your way
+    return {
+      story(story) { up = story.has('awake') && !company.busy; if (!company.busy) company.android.rest(scene, story.has('awake')); },
+      blocked: (x, z, r) => (up && Math.hypot(x - LAB.stands.x, z - LAB.stands.z) < r + 0.25 ? 'the android' : null),
+    };
   },
   flat({ add, room, picture }) {
     // dinner for one: two bowls, chopsticks, and the steam off them

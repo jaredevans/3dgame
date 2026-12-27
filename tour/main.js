@@ -55,6 +55,7 @@ import { RIDE_LEGS, RIDE_LAND, rideFor, rideLegEvents, rideLand, placeFarTrains 
 import { nearRide, makeRideRunner, parkVehicle, vehicleFoot, RIDE_REACH } from './ride-run.js';
 import { RIDE_BUILDERS } from './rides/index.js';
 import { roadJob, roadMesh } from './rides/road-mesh.js';
+import { finished } from './tokyo/keep.js';
 import { DOOR, SIGN, atDoor, backAt, buildDoor, buildSign, makeTrip } from './tokyo/door.js';
 
 // each train spec's cab, made for its leading vehicle (a steam cab is measured per locomotive model)
@@ -99,7 +100,7 @@ async function boot() {
   addEventListener('resize', fit);
   let tokyo = null;   // the other Tokyo (tokyo/index.js), once its door has been opened
   let away = () => false;   // whether you're there (set with its door, below)
-  let been = false, doorSign = null;   // whether you've been there and come back; the sign over the door, as last built
+  let been = finished(() => localStorage), doorSign = null, friend = null;   // whether you've been there and come back; the sign over the door, as last built; who's by it
   // a new thing made ready to draw before it is first seen, so no frame waits on it: its shader programs compiled
   // against the scene (its lights, fog and shadows), off the main thread where the browser can
   // (KHR_parallel_shader_compile); then drawn once, whole and unculled (its hidden parts too: a place's lamp pools, lit
@@ -1003,7 +1004,15 @@ async function boot() {
     door.add(doorSign);
     door.position.set(DOOR.x, place.groundAt(...place.toWorld(DOOR.x + 1, DOOR.z)) - place.def.y, DOOR.z);
     door.rotation.y = DOOR.yaw;
+    befriend(door);
     return door;
+  }
+  // and who's by it, once it has brought you home by the roof
+  function befriend(door) {
+    if (!ACCOUNT_CDN || !finished(() => localStorage)) return;
+    friend = null;
+    import('./tokyo/friend.js').then((m) => m.makeFriend({ x: 2.3, z: 0.9, yaw: -Math.PI / 2 }))
+      .then((f) => { if (door.parent) { door.add(f.figure); friend = f; } }, (err) => console.warn('nobody by the door', err));
   }
   const doorSpot = () => { const [x, z] = places.city.toWorld(DOOR.x, DOOR.z); return { x, z, yaw: PLACES.city.rot + DOOR.yaw }; };
   const veil = (k) => { $('veil').style.opacity = k; };
@@ -1032,6 +1041,7 @@ async function boot() {
     onHome() {
       been = true;   // (the veil is closed: you find the sign changed)
       doorSign?.userData.write(SIGN.after);
+      if (doorSign && !friend) befriend(doorSign.parent);
       tokyo.leave();
       document.body.classList.remove('away');
       $('chill').style.opacity = 0;
@@ -1526,6 +1536,7 @@ async function boot() {
     document.body.classList.toggle('opening', trip.phase === 'loading' || (away() && tokyo.opening));
     if (toTheDoor) startAtDoor();
     if (away()) return void tokyoFrame(dt);   // (the tour stands still)
+    friend?.update(dt);
     if (tp.active) teleportStep(dt);   // (auto mode waits meanwhile)
     else if (auto.on) autoStep(dt);
     if (tpListOpen && !tpCan()) closeTeleportList();   // (the train moved off)

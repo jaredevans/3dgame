@@ -28,7 +28,7 @@ const drum = (x, z) => ({ id: 'fuel-drum-d65fa4', x, z, yaw: 0 });
 const cone = (x, z) => ({ id: 'site-traffic-cone-d3ce94', x, z, yaw: 0 });
 
 // sign: what's written at its door in the street. size: [w, h, d], m. door: where its door is in the street, and the way that looks out (you stand before it; leave: the way you face coming out, if not along the wall: a tree's there). enter: where
-// you stand once in, and the way you face. props: y: m up (on something, or hung); solid: false: walked past, over or
+// you stand once in, and the way you face. props: y: m up (on something, or hung); own: true: company.js's, not built here. solid: false: walked past, over or
 // under, or [w, d]: only so much of it is in your way. boxes: plain blocks of our own, { x, z, w, h, d, colour }. things:
 // what can be used, from within r m of (x, z); do: story.js's name for it. clock: { x, y, z, yaw }, all at 3:07
 export const ROOMS = {
@@ -39,7 +39,7 @@ export const ROOMS = {
     look: { wall: '#7d8187', floor: '#5b5e62', ceiling: '#4a4d52', lamp: '#dfe8ff', level: 1.1 },
     shutter: { z: 1, w: 10, h: 4.8 },
     props: [
-      { id: 'helicopter-9d1986', x: -1, z: 1, yaw: -Q, solid: [2.4, 10.4] },
+      { id: 'helicopter-9d1986', x: -1, z: 1, yaw: -Q, solid: [2.4, 10.4], own: true },
       { id: 'field-workbench-70f706', x: -3, z: 7.6, yaw: BACK }, { id: 'tool-case-d92909', x: -1.2, z: 7.2, yaw: 2.8 },
       drum(7.5, -7.5), drum(6.8, -7.55), drum(7.5, -6.8), { id: 'fuel-jerrycan-6f1d85', x: 6.1, z: -7.6, yaw: 0.4 },
       cone(-6.6, -3), cone(-6.6, 5), cone(5.6, -2.4), cone(5.6, 4.4),
@@ -59,7 +59,7 @@ export const ROOMS = {
     sign: 'LABORATORY', size: [12, 3.4, 10], door: { x: -4, z: -54, yaw: Q }, enter: { x: 0, z: 2.8, yaw: BACK },
     look: { wall: '#c9d0d2', floor: '#8b9497', ceiling: '#dfe4e4', lamp: '#d9f1ff', level: 0.9 },
     props: [
-      { id: 'operating-table-af1a83', x: 0, z: -1.4, yaw: 0 }, { id: 'service-robot-93f82e', x: 0, z: -1.4, yaw: 0, y: 0.95, lie: true },
+      { id: 'operating-table-af1a83', x: 0, z: -1.4, yaw: 0 }, { id: 'service-robot-93f82e', x: 0, z: -1.4, yaw: 0, y: 0.95, own: true },
       { id: 'vital-signs-monitor-632560', x: 1.6, z: -2.1, yaw: -0.5 },
       { id: 'dining-table-7af83a', x: 5.5, z: 1.4, yaw: -Q }, { id: 'desk-monitor-32cfce', x: 5.6, z: 1, yaw: -Q, y: 0.75 },
       { id: 'lanyard-and-badge-941f5a', x: 5.35, z: 1.85, yaw: -1.2, y: 0.75 }, { id: 'lab-stool-022713', x: 4.6, z: 0.8, yaw: 0 },
