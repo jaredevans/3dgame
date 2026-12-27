@@ -24,7 +24,8 @@ import { makeStory, readSaved, ITEMS } from './story.js';
 import { makeKeep, STORY } from './keep.js';
 import { loadCompany, makeCompany, powerUnit } from './company.js';
 import { play } from './ending.js';
-import { LAND, PORTAL, TOWER, atPortal, roofWorld } from './flight.js';
+import { LAND, PORTAL, atPortal, liftAt, roofWorld } from './flight.js';
+import { makeDark } from './dark.js';
 import { findPath } from '../autopath.js';
 import { makeWords } from './words.js';
 import { geishaSheet } from '../life/future.js';
@@ -82,6 +83,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
   scene.add(beacon);
 
   // the clocks
+  const clocks = [];
   const post = new THREE.MeshStandardMaterial({ color: '#20242b', roughness: 0.6 });
   for (const [x, z, yaw] of POSTS) {
     const g = new THREE.Group(), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.1, 10).translate(0, 1.55, 0), post);
@@ -89,12 +91,12 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     front.position.set(0, 3.4, 0.05); back.position.set(0, 3.4, -0.05); back.rotation.y = Math.PI;
     g.add(pole, front, back);
     g.position.set(x, 0.05, z); g.rotation.y = yaw;
-    look.shadows(g); scene.add(g); glow.add(g);
+    look.shadows(g); scene.add(g); glow.add(g); clocks.push(front, back);
   }
   for (const d of TOKYO.dials) {
     const face = makeClock(THREE, d.r);
     face.position.set(d.x, d.y, d.z); face.rotation.y = d.yaw;
-    scene.add(face); glow.add(face);
+    scene.add(face); glow.add(face); clocks.push(face);
   }
   const home = portal(THREE, buildDoor(THREE), halo.map, powerUnit(THREE));
   home.position.set(PORTAL.x, PORTAL.y, PORTAL.z); home.rotation.y = PORTAL.yaw;
@@ -120,10 +122,17 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
   // how it ends (ending.js), while it's going on: where you're led, where it's seen from, whether you're in the helicopter,
   // on the roof, and the city going dark ({ radius, sky })
   let ending = null, led = null, shot = null, aboard = false, onRoof = false, dark = null, shut = false, step = 0;
+  // the dark that closes on you (dark.js), once you've found something; what was left of the light as you took off
+  const FINDS = ['ticket', 'card', 'power'], holds = () => FINDS.filter((f) => story.has(f)).length;
+  let gloom = makeDark(), before = null, veiled = 0;
   function light() {
     arrived = arrivalAt(since);
-    glow.radius = dark?.radius ?? arrived.radius;
-    const sky = arrived.sky * (dark?.sky ?? 1), k = DIM + (1 - DIM) * sky;
+    if (arrived.done && holds()) gloom.begin();
+    const now = dark ?? gloom, seen = dark?.seen ?? gloom.radius;
+    glow.radius = Math.min(arrived.radius, now.radius);
+    if (dark) { glow.centre.x = dark.x; glow.centre.z = dark.z; } else if (gloom.on) { glow.centre.x = player.state.x; glow.centre.z = player.state.z; }
+    scene.fog.near = Math.min(60, seen * 0.35); scene.fog.far = Math.min(240, seen * 1.2 + 5);
+    const sky = arrived.sky * now.sky, k = DIM + (1 - DIM) * arrived.sky * now.level;
     for (const [l, full] of lights) l.intensity = full * k;
     scene.background.lerpColors(BLACK, TWILIGHT, sky); scene.fog.color.copy(scene.background);
     const pulse = 0.55 + 0.45 * Math.cos((time / PULSE) * Math.PI * 2);
@@ -138,7 +147,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     if (!aim()) camera.rotateX(tiltUp(player.view.pitch, Math.asin(camera.getWorldDirection(ahead).y)));   // (player.js aims it afresh each frame)
     const up = heli.craft.position, { x, y, z } = player.state;
     if (aboard) lamp.position.copy(camera.position).lerp(up, 0.45).setY(up.y + 5); else lamp.position.set(x, y + 2.6, z);
-    lamp.distance = aboard ? 22 : 4.5; lamp.intensity = aboard ? 90 : 5;   // (enough to see the helicopter by)
+    lamp.distance = aboard ? 22 : 4.5; lamp.intensity = aboard ? 90 : 5 * (0.25 + 0.75 * Math.min(1, gloom.k * 3));   // (enough to see the helicopter by)
     look.follow(aboard ? heli.craft : player.figure); look.update();
     renderer.render(scene, camera);
   }
@@ -187,7 +196,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     open(k) { garage.userData.open(k); room?.open?.(k); }, accept() { room.accept(true); },
     heli: heli.put, spin: heli.spin, door: heli.door,
     aboard() { aboard = true; led = null; },
-    fly(p) { dark = p; glow.centre.x = TOWER.x; glow.centre.z = TOWER.z; },
+    fly(t) { before ??= { radius: gloom.radius, sky: gloom.sky, level: gloom.level }; dark = liftAt(t, before.radius, before.sky, before.level); },
     land(p) { aboard = false; onRoof = true; shot = led = null; player.enter(p.x, p.z, p.yaw, LAND.y); },
     portal: home.userData.light,
   };
@@ -205,6 +214,13 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
       if (value !== 'roof' && !room) android.reset();   // (it's to be found in the lab again)
     } catch (err) { console.error(err); if (room) { over(); android.reset(); } else tokyo.enter(1e3); }   // (in a room, you stay: its way out still works)
   }
+  // caught by it: you come to where you came in, with all you had
+  function wake() {
+    const { x, z, yaw, pitch } = TOKYO.arrive;
+    gloom.wake();
+    player.enter(x, z, yaw, world.heightAt(x, z), pitch); settle();
+    words.say('You wake where you came in. What you found is still with you.');
+  }
   const thing = () => (ending || visits.busy ? null : onRoof ? (atPortal(player.state) ? { do: 'home', prompt: 'Go through' } : null) : room ? thingNear(room.room, player.state) : since > FIZZ ? streetThing(player.state) : null);
   function pressE() {
     if (visits.busy) return null;
@@ -218,19 +234,20 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     return null;
   }
   const tokyo = {
-    camera, player, place, world, ghosts, glow, story, visits, words, company,
+    camera, player, place, world, ghosts, screens, glow, story, visits, words, company,
     begin,   // (the debug hook's: any act of the ending)
     get ending() { return !!ending; },
     get scene() { return room ? room.scene : scene; },
     get room() { return room; },
     get opening() { return visits.opening; },
     get arrived() { return arrived; },
+    get gloom() { return gloom; },
     get chill() { return chill; },   // how far into a ghost you are, 0..1
     // come in: at the crossing, in the dark. `at`: s into the arrival (the debug hook's)
     enter(at = 0) {
       const { x, z, yaw, pitch } = TOKYO.arrive;
       since = at; chill = 0;
-      ending = led = shot = dark = null; aboard = onRoof = company.busy = heli.out = false;
+      ending = led = shot = dark = before = null; gloom = makeDark(); aboard = onRoof = company.busy = heli.out = false;
       glow.centre.x = x; glow.centre.z = z;
       android.reset(); heli.craft.parent?.remove(heli.craft); garage.userData.open(0); home.userData.light(0); home.userData.fit(false);
       room = null; scene.add(player.figure); show();
@@ -244,13 +261,17 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     // a frame: input { fwd, right, run }, as the tour's walker takes
     frame(dt, input) {
       since += dt; time += dt;
+      const { x: wasX, z: wasZ } = player.state;
       visits.step(dt); words.update(dt);
       if (ending) stepEnding(Math.min(0.1, dt));
       android.update(dt); heli.update(dt);
       screens.update(dt, player.state, story, room?.id ?? null);
+      if (gloom.on) for (const c of room ? [room] : clocks) (c.twitch ?? c.userData.twitch)(time);
       if (ending || visits.busy) input = led ? { ...STILL, at: led } : STILL;
       if (words.keypad && thing()?.do !== 'keypad') words.closeKeypad();   // (you've walked away from it)
+      const safe = () => ({ safe: !!(ending || room || visits.busy || onRoof), held: holds() });
       if (room) {
+        gloom.step(dt, { moved: 0, ...safe() });
         player.update(dt, input, room.world);
         chill = 0;
         if (aim()) player.figure.visible = true; else camera.rotateX(tiltUp(player.view.pitch, Math.asin(camera.getWorldDirection(ahead).y)));
@@ -263,6 +284,9 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
       fx.update(time, u < 1 ? glowAt(1 - u) : 0, gone * player.height / fx.height, renderer.domElement.height);
       if (!aboard) player.update(dt, u < 1 ? STILL : input, onRoof ? rooftop : world);
       player.figure.visible = !aboard;
+      const end = gloom.step(dt, { moved: Math.hypot(player.state.x - wasX, player.state.z - wasZ), ...safe() });
+      if (end) wake();
+      if (gloom.blind !== veiled) veil(veiled = gloom.blind);
       chill = aboard || onRoof ? 0 : ghosts.update(player.state, dt, arrived.sky, free) * arrived.sky;
       light(); draw();
     },

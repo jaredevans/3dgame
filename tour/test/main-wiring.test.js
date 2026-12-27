@@ -397,3 +397,11 @@ test("Tokyo: her screens stay lit in the dark and in the fog, are waited for onl
   assert.match(index, /screenSolid\(x, z, r\)/);
   assert.match(index, /if \(it\.id === 'garage'\) story\.do\('seen'\)/);
 });
+
+// ---- the dark in Tokyo (tokyo/dark.js) ----
+test('Tokyo: the dark keeps off while you are led, in a room, at a door or still arriving; and it is your own steps that are measured', () => {
+  const index = read('tokyo/index.js');
+  assert.match(index, /safe: !!\(ending \|\| room \|\| visits\.busy \|\| onRoof\)/);
+  assert.match(index, /if \(arrived\.done && holds\(\)\) gloom\.begin\(\)/);
+  assert.match(index, /ghosts\.update\(player\.state, dt, arrived\.sky/);   // (seen by the arrival's sky, not the dark's)
+});

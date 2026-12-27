@@ -1,0 +1,37 @@
+// The dark in the other Tokyo (owner, 2026-12-27: "the dark catches you"). It begins with the first thing you pick up: the sky
+// sinks to black, and what's left is a circle of light round you (glow.js). Stand still and it closes, lamp by lamp; walk, and
+// it opens again. If it closes altogether you wake where you came in, with all you had. Pure.
+import { ALL } from './glow.js';
+
+// all there is to tune. m: the circle at its widest; s: to sink to that; to close from there with one item in hand, two, three;
+// to open again, walking; it waits so long when you come out of a room, or wake; to go black at the end, and to see again
+export const DARK = { full: 42, sink: 6, close: [45, 38, 32], open: 13, wait: 5, black: 1.6, wake: 1.3 };
+const MOVING = 0.5;   // m/s
+const clamp01 = (v) => Math.min(1, Math.max(0, v)), smooth = (k) => k * k * (3 - 2 * k);
+
+// step(dt, { moved: m you went, safe: it can't close now, held: how many items you've found }) -> 'caught', once, when all's black; then
+// wake(). radius: the circle's; k: that, 0..1; sky, level: how much of the sky's colour is left, and of the light it gives;
+// blind: how black the view is, 0..1
+export function makeDark() {
+  let on = false, sunk = 0, k = 1, wait = 0, speed = 0, blind = 0, caught = false;
+  return {
+    get on() { return on; }, get k() { return k; }, get blind() { return blind; },
+    get radius() { return on ? DARK.full * k + (ALL - DARK.full) * (1 - sunk) ** 2 : ALL; },
+    get sky() { return 1 - smooth(sunk); },
+    get level() { return 1 - smooth(sunk) * (0.86 - 0.46 * k); },
+    begin() { if (!on) { on = true; wait = DARK.wait; } },
+    wake() { k = 1; wait = DARK.wait; caught = false; speed = 0; },
+    step(dt, { moved, safe, held }) {
+      if (!on || caught) return null;
+      speed += (moved / Math.max(dt, 1e-3) - speed) * (1 - Math.exp(-dt * 8));
+      const go = speed > MOVING;
+      if (safe) wait = DARK.wait; else { sunk = clamp01(sunk + dt / DARK.sink); wait = Math.max(0, wait - dt); }
+      if (safe || go) k = clamp01(k + dt / DARK.open);
+      else if (!wait && sunk === 1) k = clamp01(k - dt / DARK.close[Math.min(DARK.close.length, Math.max(1, held)) - 1]);
+      blind = clamp01(blind + (k > 0 ? -dt / DARK.wake : dt / DARK.black));
+      if (blind < 1) return null;
+      caught = true;
+      return 'caught';
+    },
+  };
+}

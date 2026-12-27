@@ -52,6 +52,17 @@ export function flightAt(t) {
   };
 }
 
+// the lights at t s, when before it there was only a circle `radius` wide round you, with so much of the sky and its light: as you
+// lift off they all come on once more, outwards, and then the dark follows as above -> the circle's middle and radius, the sky,
+// its light, and how far you can see (as a circle's radius)
+const LIFT = 5, WIDE = 200;
+export function liftAt(t, radius, sky, level = 1) {
+  const f = flightAt(t);
+  if (t >= LIFT) return { x: TOWER.x, z: TOWER.z, radius: f.radius, sky: f.sky, level: f.sky, seen: ALL };
+  const k = smooth(0, LIFT, t), r = radius + (Math.max(WIDE, radius) - radius) * (t / LIFT) ** 2;
+  return { x: PARK.x, z: PARK.z, radius: r, sky: sky + (1 - sky) * k, level: level + (1 - level) * k, seen: r };
+}
+
 // the roof, as the walker takes its world: inside its parapet, round what stands on it
 const ON_ROOF = [['the plant room', -19.1, -13.3, -58.1, -49.9], ['a skylight', -12.8, -10.9, -61.9, -58.9], ['a skylight', -12.8, -10.9, -49.1, -46.1],
   ['the helicopter', LAND.x - 1.2, LAND.x + 1.2, LAND.z - 6.9, LAND.z + 4.4], ['the door', PORTAL.x - 0.6, PORTAL.x + 0.6, PORTAL.z - 0.1, PORTAL.z + 0.2]];

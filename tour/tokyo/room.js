@@ -57,15 +57,14 @@ export async function buildRoom(id, { renderer, camera, player, story, picture, 
 
   const out = room.things.find((t) => t.id === 'out');
   add(plainDoor(THREE), out.x, 0, Math.sign(out.z) * D / 2, out.z > 0 ? Math.PI : 0);
-  const { x, y, z, yaw } = room.clock;
-  add(makeClock(THREE, 0.24), x, y, z, yaw, false);
+  const { x, y, z, yaw } = room.clock, clock = add(makeClock(THREE, 0.24), x, y, z, yaw, false);
 
   scene.add(screens.inRoom(id));
 
   const does = DRESS[id]({ add, scene, room, built, modules, picture, company, W, H, D });
   const walls = roomWorld(room);
   const it = {
-    id, room, scene, world: { ...walls, blocked: (x, z, r) => walls.blocked(x, z, r) ?? does.blocked?.(x, z, r) ?? null }, open: does.open, accept: does.accept,
+    id, room, scene, world: { ...walls, blocked: (x, z, r) => walls.blocked(x, z, r) ?? does.blocked?.(x, z, r) ?? null }, open: does.open, accept: does.accept, twitch: clock.userData.twitch,
     // a frame: what moves in it, and what the story has changed
     frame(dt) {
       does.frame?.(dt);

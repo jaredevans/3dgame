@@ -139,13 +139,13 @@ const ACT = {
       [18, 'Put out the light, and then put out the light.'], [25.5, 'Upon yon roof there stands a door. When first it opened, time itself stood still.'], [33, 'What is past is prologue. Hold fast.']];
     yield* beat(FLIGHT, (k, dt, t) => {
       const p = flightAt(t);
-      s.heli(p); s.fly(p); s.shot(p.cam, { x: p.x, y: p.y + 1.8 - 5 * Math.sin(Math.PI * k), z: p.z });   // (the city in view below it)
+      s.heli(p); s.fly(t); s.shot(p.cam, { x: p.x, y: p.y + 1.8 - 5 * Math.sin(Math.PI * k), z: p.z });   // (the city in view below it)
       if (said < lines.length && t > lines[said][0]) s.say(lines[said++][1]);
     });
     return null;
   },
   *roof(s) {
-    s.outside(); s.aboard(); s.hide(); s.heli({ ...LAND, pitch: 0, roll: 0 }); s.fly(flightAt(FLIGHT)); s.unit(1);
+    s.outside(); s.aboard(); s.hide(); s.heli({ ...LAND, pitch: 0, roll: 0 }); s.fly(FLIGHT); s.unit(1);
     const c = flightAt(FLIGHT).cam;
     s.shot(c, { x: LAND.x, y: LAND.y + 1.8, z: LAND.z });
     yield* beat(2.5, (k) => { s.spin(1 - k); s.door(Math.max(0, k * 2 - 1)); });
