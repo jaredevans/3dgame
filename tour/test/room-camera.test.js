@@ -1,7 +1,7 @@
 // The camera in a room (foot-view.js insideRoom, and a world's view.distance): it stays in there with you.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FOOT_VIEW, footCamera, insideRoom } from '../foot-view.js';
+import { FOOT_VIEW, footCamera, insideRoom, overYou } from '../foot-view.js';
 
 const box = { min: { x: -4, y: 0.2, z: -5 }, max: { x: 4, y: 3, z: 5 } }, head = { x: 0, y: 1.6, z: 4 };
 const inside = (p) => ['x', 'y', 'z'].every((k) => p[k] >= box.min[k] - 1e-9 && p[k] <= box.max[k] + 1e-9);
@@ -20,4 +20,8 @@ test('a world can have it stand closer; with nothing said it is the tour\'s own'
   const p = { x: 0, y: 0, z: 0, yaw: 0 }, v = { yaw: 0, pitch: FOOT_VIEW.pitch }, away = (c) => Math.hypot(c.pos.x - c.target.x, c.pos.y - c.target.y, c.pos.z - c.target.z);
   assert.ok(Math.abs(away(footCamera(p, v)) - FOOT_VIEW.distance) < 1e-9);
   assert.ok(Math.abs(away(footCamera(p, v, undefined, 3.2)) - 3.2) < 1e-9);
+});
+test('with your back to a wall there is no room behind you: then you see past yourself, not the inside of your head', () => {
+  assert.equal(overYou({ x: 0, y: 1.8, z: 0.5 }, { x: 0, y: 1.6, z: 0 }), true);
+  assert.equal(overYou({ x: 0, y: 2.6, z: 1.5 }, { x: 0, y: 1.6, z: 0 }), false);
 });

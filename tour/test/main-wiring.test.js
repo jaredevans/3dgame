@@ -298,11 +298,12 @@ test('main.js: there, the keys the keypad wants reach Tokyo, and E still goes ho
 test('while a room loads the black says so too', () => {
   assert.match(src, /toggle\('opening', trip\.phase === 'loading' \|\| \(away\(\) && tokyo\.opening\)\)/);
 });
+// (make: room.js's own, a prop built, itself given only so long)
 test('Tokyo: nothing that could hang is waited on for ever once it has begun to build, nor in its rooms', () => {
   for (const f of ['tokyo/index.js', 'tokyo/room.js']) {
     const s = read(f), after = s.slice(s.indexOf('job.building();'));
     assert.ok(s.includes('job.building();'), f);
-    for (const m of after.matchAll(/await ([^;]*);/g)) assert.match(m[1], /^withTimeout\(|createAsset\(|buildRoom\(/, `${f}: await ${m[1].slice(0, 70)}`);
+    for (const m of after.matchAll(/await ([^;]*);/g)) assert.match(m[1], /^withTimeout\(|^make\(|^buildRoom\(/, `${f}: await ${m[1].slice(0, 70)}`);
   }
   assert.match(src, /if \(err\.stalled \|\| err\.timeout\) forgetPending\(\);/);
 });
@@ -333,4 +334,12 @@ test("starting at the City's door is this machine's own setting: off unless tour
   assert.match(src, /let toTheDoor = START_AT_DOOR;/);
   assert.match(src.match(/function startAtDoor\(\) \{[\s\S]*?\n  \}/)?.[0] ?? '', /toTheDoor = false;[\s\S]*getOut\(\);[\s\S]*player\.enter\(/);
   assert.doesNotMatch(readFileSync(new URL('../../.github/workflows/pages.yml', import.meta.url), 'utf8'), /startAtDoor/);
+});
+test('in a room you are not drawn while the camera is as good as in your head; and you are again in the street', () => {
+  assert.match(read('player.js'), /if \(world\.view\) figure\.visible = !overYou\(camPos, target\);/);
+  assert.match(read('player.js').match(/enter\(x, z, yaw, y[\s\S]*?\n    \},/)[0], /figure\.visible = true;/);
+});
+test('Tokyo: every light at its doors and lockers comes on with the rest, not before (glow.js can hold back only what glows)', () => {
+  const s = read('tokyo/joinery.js');
+  for (const m of s.matchAll(/MeshBasicMaterial\(\{([^}]*)\}/g)) assert.match(m[1], /transparent: true|color: '#0\d0\d0\d'/, m[1]);
 });

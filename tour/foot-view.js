@@ -62,3 +62,5 @@ export function insideRoom(pos, target, { min, max }) {
   if (k === 1) return pos;
   return { x: target.x + (pos.x - target.x) * k, y: target.y + (pos.y - target.y) * k, z: target.z + (pos.z - target.z) * k };
 }
+// whether a camera at pos is so close to your head (target) that you'd fill the view, or it would be inside you
+export const overYou = (pos, target) => Math.hypot(pos.x - target.x, pos.y - target.y, pos.z - target.z) < 1;

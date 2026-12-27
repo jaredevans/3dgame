@@ -41,7 +41,7 @@ export function shutter(THREE, w, h) {
 // red door in it, light on the ground before it, its name over it, and a lit sign standing out from the wall, to be
 // read as you come along the street. Its foot at the origin against the wall, looking out along +z
 export function entrance(THREE, name) {
-  const g = new THREE.Group(), dark = new THREE.MeshStandardMaterial({ color: '#15181d', roughness: 0.6 }), lit = new THREE.MeshBasicMaterial({ color: '#ffe2a8' });
+  const g = new THREE.Group(), dark = new THREE.MeshStandardMaterial({ color: '#15181d', roughness: 0.6 }), lit = new THREE.MeshStandardMaterial({ color: '#000000', emissive: '#ffe2a8' });
   const box = (w, h, d, x, y, z, m = dark) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); };
   box(2.3, 3.1, 0.12, 0, 1.55, 0.06);                                                                // behind it all
   box(0.22, 3.1, 0.62, -1.15, 1.55, 0.31); box(0.22, 3.1, 0.62, 1.15, 1.55, 0.31); box(2.52, 0.16, 0.7, 0, 3.1, 0.35);
@@ -94,7 +94,7 @@ export function locker7(THREE) {
   seven.position.set(W * 0.42, 0, 0.01); leaf.add(plate, seven); leaf.position.x = -W / 2;
   const hole = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ color: '#040506' }));
   hole.position.z = -0.006;
-  const light = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), new THREE.MeshBasicMaterial({ color: '#5aa8ff' }));
+  const light = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), new THREE.MeshStandardMaterial({ color: '#000000', emissive: '#5aa8ff' }));
   light.position.set(W * 0.36, H * 0.3, 0.02);
   g.add(leaf, hole, light);
   g.userData.open = (yes) => { leaf.rotation.y = yes ? -1.9 : 0; light.visible = !yes; };

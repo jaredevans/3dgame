@@ -87,3 +87,15 @@ test('a save goes round, and a damaged one starts afresh', () => {
   assert.deepEqual(makeStory(readSaved(JSON.stringify(s.save()))).save(), s.save());
   for (const bad of [null, '', '{', '[]', '7', 'null', '"card"', '{"card":"yes","moon":true}', '{"__proto__":{"card":true}}']) assert.deepEqual(makeStory(readSaved(bad)).save(), makeStory().save(), String(bad));
 });
+test('the helicopter knows when you have its card: then what it wants is a pilot', () => {
+  const s = makeStory(); assert.match(s.do('heli').text, /slot for a card/);
+  assert.match(makeStory({ card: true }).do('heli').text, /pilot/i);
+});
+test("the residence's door says what you still need, and where to look for it", () => {
+  const say = (f) => makeStory(f).do('flatDoor').text;
+  assert.match(say({}), /name.*laboratory/i);
+  assert.match(say({ name: true }), /MORI SAYO.*staff list.*laboratory/i);
+  assert.match(say({ list: true }), /badge.*laboratory/i);
+  assert.match(makeStory({ name: true }).do('list').text, /residence/i);
+  assert.match(makeStory({ list: true }).do('badge').text, /1107.*residence/i);   // (the list read already: now you know which)
+});

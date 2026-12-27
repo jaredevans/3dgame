@@ -24,17 +24,19 @@ export function makeStory(saved = null, onChange = () => {}) {
 
   const DO = {
     garage: () => { learn('garage'); return say('CARD REQUIRED. PILOT REQUIRED.'); },
-    badge: () => { learn('name'); return say(`An empty badge holder. The name on it: ${NAME}.`); },
+    badge: () => { learn('name'); return say(`An empty badge holder. The name on it: ${NAME}.${has('list') ? ` That's apartment ${FLAT}, at the residence.` : ''}`); },
     // (read before the badge, it's only names; it need not be read again once you have one: the flat's known by both)
-    list: () => { learn('list'); return say(has('name') ? `${NAME}, apartment ${FLAT}.` : 'Four names, four apartments. Whose do you need?'); },
+    list: () => { learn('list'); return say(has('name') ? `${NAME}: the residence, apartment ${FLAT}.` : 'Four names, four apartments. Whose do you need?'); },
     android: () => say(has('power') ? 'The unit would fit the slot in its chest.' : "It isn't breathing. It isn't meant to. The slot in its chest is empty."),
     dinner: () => say('Still steaming.'),
-    heli: () => say("Locked. There's a slot for a card by the handle."),
+    heli: () => say(has('card') ? 'The card fits. Its light goes green, then red: PILOT REQUIRED.' : "Locked. There's a slot for a card by the handle."),
     chair: () => say('Somebody has set it to face the corner.'),
     roulette: () => say('The ball is still going round.'),
     locked: () => say('Locked.', false),
     picture: () => say("It's you. In Downtown City, at the door."),
-    flatDoor: () => (has('flat') || has('ticket') || has('card') ? say(`${FLAT}. The door isn't locked.`) : say("Hundreds of bells, all dark but one. You don't know which name to look for.", false)),
+    flatDoor: () => (has('flat') || has('ticket') || has('card') ? say(`${FLAT}. The door isn't locked.`) : say(has('name') ? `Locked. ${NAME} lives here, but which apartment? There was a staff list in the laboratory.`
+      : has('list') ? "Locked. Whose apartment do you need? Somebody left a badge in the laboratory."
+        : 'Locked. Hundreds of bells, and you need a name. They would know at the laboratory.', false)),
     ticket: () => (has('card') ? say('Nothing else here.') : take('ticket', `A coin locker ticket: number ${LOCKER}.`) ?? say('Nothing else here.')),
     locker: () => {
       if (has('card')) return say(`Locker ${LOCKER}. Empty now.`);

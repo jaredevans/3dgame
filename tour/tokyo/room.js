@@ -8,7 +8,7 @@ import { propModule, many } from './props.js';
 import { makeClock } from './clocks.js';
 import { writeBoard, plainDoor, shutter } from './joinery.js';
 
-const COMPILE = 20000;   // ms: for the graphics to be made ready, at most
+const COMPILE = 20000;   // ms: for a prop to be built, or the graphics made ready, at most
 const std = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...more });
 
 // ctx: { renderer, camera, player, story, picture: the canvas of you at the door }; job: the trip's (door.js makeTrip)
@@ -33,13 +33,14 @@ export async function buildRoom(id, { renderer, camera, player, story, picture }
   for (const b of room.boxes) add(new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d).translate(0, b.h / 2, 0), std(b.colour)), b.x, 0, b.z);
 
   // what's in it: three or more of a thing are one drawing
+  const make = (k) => withTimeout(Promise.resolve(modules.get(k).createAsset({})), COMPILE, k);
   const built = new Map(), same = new Map();
   for (const p of room.props) {
-    if (p.lit || p.lie) { built.set(p, await modules.get(p.id).createAsset({})); add(built.get(p), p.x, p.y ?? 0, p.z, p.yaw); }
+    if (p.lit || p.lie) { built.set(p, await make(p.id)); add(built.get(p), p.x, p.y ?? 0, p.z, p.yaw); }
     else same.set(p.id, [...same.get(p.id) ?? [], p]);
   }
   for (const [k, spots] of same) {
-    const made = await modules.get(k).createAsset({});
+    const made = await make(k);
     if (spots.length > 2) add(many(made, spots));
     else spots.forEach((s, i) => add(i ? made.clone() : made, s.x, s.y ?? 0, s.z, s.yaw));
   }

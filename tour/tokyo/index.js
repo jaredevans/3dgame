@@ -134,9 +134,9 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     load: (id, its) => buildRoom(id, { renderer, camera, player, story, picture }, its),
     onIn(it) { room = it; words.hush(); stand(it.room.enter, 0, it.scene); },
     onOut(id) {
-      const { x, z, yaw } = ROOMS[id].door;
+      const { x, z, yaw, leave = yaw + Math.PI / 2 } = ROOMS[id].door;
       room = null; words.hush();
-      stand({ ...clearSpot({ x: x + Math.sin(yaw) * 1.5, z: z + Math.cos(yaw) * 1.5 }, (a, b) => world.inBounds(a, b) && !world.blocked(a, b, 0.4)), yaw: yaw + Math.PI / 2 }, world.heightAt(x, z), scene);
+      stand({ ...clearSpot({ x: x + Math.sin(yaw) * 1.5, z: z + Math.cos(yaw) * 1.5 }, (a, b) => world.inBounds(a, b) && !world.blocked(a, b, 0.4)), yaw: leave }, world.heightAt(x, z), scene);
     },
     onFail(err) {
       if (err.stalled || err.timeout) forgetPending();

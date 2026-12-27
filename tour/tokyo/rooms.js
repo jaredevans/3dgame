@@ -27,7 +27,7 @@ const rack = (x, z) => ({ id: 'small-server-rack-8ae0a4', x, z, yaw: -Q });
 const drum = (x, z) => ({ id: 'fuel-drum-d65fa4', x, z, yaw: 0 });
 const cone = (x, z) => ({ id: 'site-traffic-cone-d3ce94', x, z, yaw: 0 });
 
-// sign: what's written at its door in the street. size: [w, h, d], m. door: where its door is in the street, and the way that looks out (you stand before it). enter: where
+// sign: what's written at its door in the street. size: [w, h, d], m. door: where its door is in the street, and the way that looks out (you stand before it; leave: the way you face coming out, if not along the wall: a tree's there). enter: where
 // you stand once in, and the way you face. props: y: m up (on something, or hung); solid: false: walked past, over or
 // under, or [w, d]: only so much of it is in your way. boxes: plain blocks of our own, { x, z, w, h, d, colour }. things:
 // what can be used, from within r m of (x, z); do: story.js's name for it. clock: { x, y, z, yaw }, all at 3:07
@@ -80,7 +80,7 @@ export const ROOMS = {
   },
   // MORI SAYO's flat: left in the middle of dinner
   flat: {
-    sign: 'RESIDENCE', size: [9, 3.2, 8], door: { x: 12, z: -38, yaw: -Q }, enter: { x: 0, z: 1.9, yaw: BACK },
+    sign: 'RESIDENCE', size: [9, 3.2, 8], door: { x: 12, z: -38, yaw: -Q, leave: Math.PI - 0.5 }, enter: { x: 0, z: 1.9, yaw: BACK },
     look: { wall: '#b9a78c', floor: '#7a5a3e', ceiling: '#cfc6b4', lamp: '#ffd9a0', level: 0.75 },
     props: [
       { id: 'dining-table-7af83a', x: 0, z: -0.9, yaw: 0 }, { id: 'dining-chair-530532', x: -0.4, z: -1.7, yaw: 0 }, { id: 'dining-chair-530532', x: 0.5, z: 0, yaw: 2.7 },

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { KITS } from './config.js';
 import { kitModule, part } from './parts.js';
 import { stepWalker, RUN } from './walk.js';
-import { footControls, stepFootView, footCamera, insideRoom, FOOT_VIEW } from './foot-view.js';
+import { footControls, stepFootView, footCamera, insideRoom, overYou, FOOT_VIEW } from './foot-view.js';
 
 export async function makePlayer(scene, camera, dom, look) {
   const figure = await part(KITS.railway, 'engine-driver', { colorway: 'driver', oilCan: false });
@@ -96,6 +96,7 @@ export async function makePlayer(scene, camera, dom, look) {
       camPos.lerp(new THREE.Vector3(want.pos.x, want.pos.y, want.pos.z), 1 - Math.exp(-dt * 12));
       camera.position.copy(camPos);
       camera.lookAt(target.set(want.target.x, want.target.y, want.target.z));
+      if (world.view) figure.visible = !overYou(camPos, target);   // (your back to a wall: you look out from where you stand)
     },
   };
 }
