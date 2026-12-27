@@ -20,3 +20,11 @@ export const TOKYO = {
 // the same one if there's nothing to lay
 export const layRows = (layout, rows) => (rows
   ? layout.map((r) => (rows[r.part] ? { ...r, params: { ...r.params, ...rows[r.part] } } : r)) : layout);
+
+// where you may walk: on the kit's paving (its tiles' top, PAVED m up; its own ground lies a metre lower), nowhere else
+const PAVED = 0.05;
+export const walkable = (place) => ({
+  blocked: (x, z, r) => place.blocked(x, z, r),
+  inBounds: (x, z) => !!place.kitPlace.surfaceAt(x, z),
+  heightAt: () => PAVED,
+});

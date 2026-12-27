@@ -2,10 +2,11 @@
 // the ghosts, where you may walk, and the trip through the door.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TOKYO, PEOPLE, layRows } from '../tokyo/place.js';
+import { TOKYO, PEOPLE, layRows, walkable } from '../tokyo/place.js';
 import { litAt, patchGlow, makeGlow, ALL } from '../tokyo/glow.js';
 import { ARRIVAL, arrivalAt } from '../tokyo/arrival.js';
 import { clockAngles } from '../tokyo/clocks.js';
+import { thin, walkedThrough, nearestOf } from '../tokyo/ghosts.js';
 import { PLACES } from '../world-data.js';
 import { hdPlaceOn } from '../hd-switch.js';
 import { kitUrl } from '../config.js';
@@ -103,4 +104,35 @@ test('it only ever gets lighter, slowly at first', () => {
 test('every clock says 3:07', () => {
   const { hour, minute, second } = clockAngles(), deg = (a) => a * 180 / Math.PI;
   assert.ok(Math.abs(deg(hour) - 93.5) < 1e-6 && Math.abs(deg(minute) - 42) < 1e-6 && second === 0);
+});
+
+// ---- the ghosts (ghosts.js) ----
+test('a ghost is half there, and thins to almost nothing as you walk through it', () => {
+  assert.equal(thin(10), 0.55);
+  assert.equal(thin(2), 0.55);
+  assert.equal(thin(0), 0.06);
+  assert.ok(thin(1) < 0.55 && thin(1) > 0.06);
+});
+test('it turns to face you once you have walked through it, while it is still thin', () => {
+  const g = { x: 0, z: 0 }, s = {};
+  assert.equal(walkedThrough(s, g, { x: 0, z: 0.8 }), false, 'coming up to it');
+  assert.equal(walkedThrough(s, g, { x: 0, z: 0.2 }), false, 'in it');
+  assert.equal(walkedThrough(s, g, { x: 0, z: -0.6 }), false, 'hardly out');
+  assert.equal(walkedThrough(s, g, { x: 0, z: -0.75 }), true);
+  assert.ok(thin(0.75) < 0.25);
+  assert.equal(walkedThrough(s, g, { x: 0, z: -1.5 }), false, 'once');
+  assert.equal(walkedThrough({}, g, { x: 0.6, z: 0 }), false, 'only passed by');
+});
+test('the ghosts kept are the ones nearest where you come in', () => {
+  const at = [{ x: 50, z: 0 }, { x: 1, z: 0 }, { x: -9, z: 0 }];
+  assert.deepEqual(nearestOf(at, { x: 0, z: 0 }, 2), [1, 2]);
+});
+
+// ---- where you may walk (place.js) ----
+test("you walk on the kit's paving only, at its level", () => {
+  const w = walkable({ kitPlace: { surfaceAt: (x) => (x < 10 ? 'plaza-granite-tile' : null) }, blocked: (x) => (x < 0 ? 'wall' : null) });
+  assert.equal(w.inBounds(5, 0), true);
+  assert.equal(w.inBounds(12, 0), false);
+  assert.equal(w.heightAt(5, 0), 0.05);
+  assert.equal(w.blocked(-1, 0, 0.35), 'wall');
 });
