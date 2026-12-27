@@ -69,7 +69,7 @@ export function makeStory(saved = null, onChange = () => {}) {
     // where there's still something to do, in the order it's best met
     goals() {
       const open = [];
-      if (!has('garage') && !(has('card') && has('power'))) open.push('garage');
+      if (!has('garage') && !['ticket', 'card', 'power'].some(has)) open.push('garage');   // (only something to see: not once you're holding something)
       if (!has('card')) open.push(has('ticket') ? 'lockers' : has('flat') ? 'flat' : 'lab');
       if (!has('power')) open.push('casino');
       if (!open.length) open.push('lab');
