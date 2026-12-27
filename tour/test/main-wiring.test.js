@@ -405,3 +405,8 @@ test('Tokyo: the dark keeps off while you are led, in a room, at a door or still
   assert.match(index, /if \(arrived\.done && holds\(\)\) gloom\.begin\(\)/);
   assert.match(index, /ghosts\.update\(player\.state, dt, arrived\.sky/);   // (seen by the arrival's sky, not the dark's)
 });
+test('Tokyo: ghosts gather at a door only while you are in the room and the dark is on; the step too many is seen as well as heard', () => {
+  const index = read('tokyo/index.js');
+  assert.match(index.match(/onOut\(id\) \{[\s\S]*?\n    \},/)[0], /stir\(\);[^\n]*\n\s*if \(gloom\.on && !ending\) ghosts\.gather\(/);   // (the first thing found is found in a room)
+  assert.match(index, /const print = gloom\.on && !ending && !onRoof \? steps\(dt, player\.state\) : null;\s*if \(print\) \{ prints\.lay\(print\); stepSound\(\); \}/);
+});
