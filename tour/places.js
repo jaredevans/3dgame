@@ -7,7 +7,7 @@ import { PLACES, LEGS, EXTRA_REACH, legRoute } from './world-data.js';
 import { landSampler, LAND_MIN } from './land.js';
 import { groundIndex } from './kit-ground.js';
 import { buildWalkway } from './walkways.js';
-import { layRows, layClear, layMoved } from './tokyo/place.js';
+import { layRows, layClear, layMoved, layGone } from './tokyo/place.js';
 
 // the triangles of `what` (in the kit's group), in the kit's frame, each wound as a ray from above would meet it, for a
 // lookup (kit-ground.js); near(box): only the meshes and triangles it says yes to, by their box in that frame
@@ -80,7 +80,7 @@ async function fetchCdnPlace(id, def, cdn, onProgress) {
   onProgress();
   if (!res.ok) throw Object.assign(new Error(`the kit's layout: ${res.status ?? ''} ${res.statusText ?? ''}`.trim()), { url });
   const data = await res.json();
-  data.layout = layMoved(layClear(layRows(data.layout, def.rows), def.clear), def.moved);
+  data.layout = layGone(layMoved(layClear(layRows(data.layout, def.rows), def.clear), def.moved), def.gone);
   cdnLayouts.set(def.kit, data);
   const get = (load) => load.then(onProgress, onProgress);
   const parts = partKeys(def, data.layout);

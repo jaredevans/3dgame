@@ -13,7 +13,8 @@ test('wherever you are in it, however you got there, both can still be found', (
     const s = from(FACTS.filter((_, k) => n & (1 << k)));
     for (let round = 0; round < 4; round++) for (const m of MOVES) m(s);
     assert.ok(s.has('card') && s.has('power'), key(s));
-    assert.deepEqual(s.goals(), []);
+    assert.deepEqual(s.goals(), ['lab']);
+    assert.equal(s.do('android').act, 'lead', key(s));
   }
 });
 test('every order there is of doing things ends with both', () => {
@@ -26,7 +27,7 @@ test('every order there is of doing things ends with both', () => {
       if (!seen.has(k)) { seen.add(k); if (k !== before) todo.push(now); }
     }
   }
-  const ends = [...seen].map((k) => makeStory(JSON.parse(k))).filter((s) => !s.goals().length);
+  const ends = [...seen].map((k) => makeStory(JSON.parse(k))).filter((s) => s.do('android').act === 'lead');
   assert.ok(seen.size > 20 && ends.length > 0);
 });
 test("the flat opens once you know whose it is and which: the badge and the list, either first", () => {
@@ -98,4 +99,19 @@ test("the residence's door says what you still need, and where to look for it", 
   assert.match(say({ list: true }), /badge.*laboratory/i);
   assert.match(makeStory({ name: true }).do('list').text, /residence/i);
   assert.match(makeStory({ list: true }).do('badge').text, /1107.*residence/i);   // (the list read already: now you know which)
+});
+test('the power unit wakes the android; it leads once you have the card too, whichever came first', () => {
+  const s = makeStory({ power: true }), first = s.do('android');
+  assert.equal(first.act, 'wake'); assert.ok(s.has('awake')); assert.ok(!s.items.includes('power'));
+  assert.equal(s.do('android').act, undefined); assert.match(s.do('android').text, /access card.*coin lockers/i);
+  assert.equal(makeStory({ awake: true, card: true }).do('android').act, 'lead');
+  assert.equal(makeStory({ card: true }).do('android').act, undefined);
+  assert.deepEqual(makeStory({ power: true, card: true, garage: true }).goals(), ['lab']);
+});
+test('home again: only that is remembered, and it can all be played afresh; an android awake has had its power unit', () => {
+  const kept = [], s = makeStory({ power: true, card: true, awake: true }, () => kept.push(1));
+  s.do('home');
+  assert.deepEqual(s.save(), { done: true }); assert.deepEqual(s.items, []); assert.ok(kept.length);
+  assert.equal(s.do('keypad', '307').got, 'power');
+  assert.ok(makeStory({ awake: true }).has('power'));
 });

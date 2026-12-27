@@ -19,6 +19,8 @@ export const TOKYO = {
   rows: { 'glass-office-tower': { crown: 'flat' } },
   // what stood before the casino's door, moved along: a string of lanterns by one of its posts, and a street lamp
   moved: [{ part: 'hanging-lantern-string', x: -44, z: 10.6, to: -47 }, { part: 'avenue-street-light', x: -40, z: 8.6, to: -36.5 }],
+  // and what stood before the garage's shutter, taken away: the helicopter comes out there
+  gone: [{ part: 'low-floor-city-bus', x: 6, z: 28.1 }, { part: 'bus-stop-pole', x: 8.9, z: 23.2 }, { part: 'pedestrian-railing-run', x: 8.45, z: 20 }],
   clear: SITE,   // (the garage's)
   // where you come in: the middle of the crossing, facing the glass tower and looking up (pitch, rad) past yourself at the skyline; the view comes down as you move
   arrive: { x: 4, z: 12, yaw: Math.PI, pitch: 0.42 },
@@ -47,6 +49,9 @@ export const layMoved = (layout, moved) => (moved ? layout.map((r) => {
   const m = moved.find((k) => k.part === r.part && Math.abs(k.x - r.x) < 0.1 && Math.abs(k.z - r.z) < 0.1);
   return m ? { ...r, x: m.to } : r;
 }) : layout);
+
+// a kit's layout without some of its rows (gone: [{ part, x, z }]) -> a new layout, or the same one if there's nothing to go
+export const layGone = (layout, gone) => (gone ? layout.filter((r) => !gone.some((k) => k.part === r.part && Math.abs(k.x - r.x) < 0.1 && Math.abs(k.z - r.z) < 0.1)) : layout);
 
 // where you may walk: on the kit's paving (its tiles' top, PAVED m up; its own ground lies a metre lower), nowhere else
 const PAVED = 0.05;
