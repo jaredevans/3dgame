@@ -159,20 +159,22 @@ test('jsonWithin: a JSON fetch that hangs is a timeout (and aborted), so firstOf
   assert.deepEqual(tried, ['https://hung/a.json', 'https://ok/a.json', 'https://ok/b.json']);
 });
 
-test('the Futuristic place is built in HD (owner, 2026-12-26), unless ?hdplace=none or HD is off', () => {
-  assert.equal(hdPlaceOn('future', '', true), true);
-  assert.equal(hdPlaceOn('future', '?hdplace=ocean', true), true, 'another asked for as well');
-  assert.equal(hdPlaceOn('future', '?hdplace=none', true), false);
-  assert.equal(hdPlaceOn('future', '', false), false, 'HD off');
+test('Oceanside and the Futuristic place are built in HD (owner, 2026-12-26), unless ?hdplace=none or HD is off', () => {
+  for (const id of ['ocean', 'future']) {
+    assert.equal(hdPlaceOn(id, '', true), true, id);
+    assert.equal(hdPlaceOn(id, '?hdplace=city', true), true, 'another asked for as well');
+    assert.equal(hdPlaceOn(id, '?hdplace=none', true), false);
+    assert.equal(hdPlaceOn(id, '', false), false, 'HD off');
+  }
 });
 
 test('any other place is built in HD only if ?hdplace= names it (or all), and only while HD is on', () => {
-  assert.equal(hdPlaceOn('ocean', '', true), false, 'not asked for');
-  assert.equal(hdPlaceOn('ocean', '?hdplace=ocean', true), true);
-  assert.equal(hdPlaceOn('city', '?hdplace=ocean', true), false);
-  assert.equal(hdPlaceOn('city', '?debug&hdplace=ocean,city', true), true);
+  assert.equal(hdPlaceOn('city', '', true), false, 'not asked for');
+  assert.equal(hdPlaceOn('city', '?hdplace=city', true), true);
+  assert.equal(hdPlaceOn('west', '?hdplace=city', true), false);
+  assert.equal(hdPlaceOn('west', '?debug&hdplace=city,west', true), true);
   assert.equal(hdPlaceOn('west', '?hdplace=all', true), true);
-  assert.equal(hdPlaceOn('ocean', '?hdplace=ocean', false), false, 'HD off');
+  assert.equal(hdPlaceOn('city', '?hdplace=city', false), false, 'HD off');
 });
 
 test("an HD place's parts: those its account CDN layout says have an HD edition, by key and by id", () => {
