@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TRAIN_SPECS, HD_EDITIONS } from '../trains/specs.js';
-import { isAccountCdn, hdOn, hdCarUrl, hdPlaceOn, hdPartUrls, plainGlass, bakeColour } from '../hd-switch.js';
+import { isAccountCdn, hdOn, hdCarUrl, hdPlaceOn, hdPartUrls, plainGlass, bakeColour, litColours } from '../hd-switch.js';
 import { PLACES } from '../world-data.js';
 import { KIT_IDS } from '../kit-ids.js';
 
@@ -159,22 +159,22 @@ test('jsonWithin: a JSON fetch that hangs is a timeout (and aborted), so firstOf
   assert.deepEqual(tried, ['https://hung/a.json', 'https://ok/a.json', 'https://ok/b.json']);
 });
 
-test('Oceanside and the Futuristic place are built in HD (owner, 2026-12-26), unless ?hdplace=none or HD is off', () => {
-  for (const id of ['ocean', 'future']) {
+test('the City, Oceanside and the Futuristic place are built in HD (owner, 2026-12-26 and 27), unless ?hdplace=none or HD is off', () => {
+  for (const id of ['city', 'ocean', 'future']) {
     assert.equal(hdPlaceOn(id, '', true), true, id);
-    assert.equal(hdPlaceOn(id, '?hdplace=city', true), true, 'another asked for as well');
+    assert.equal(hdPlaceOn(id, '?hdplace=west', true), true, 'another asked for as well');
     assert.equal(hdPlaceOn(id, '?hdplace=none', true), false);
     assert.equal(hdPlaceOn(id, '', false), false, 'HD off');
   }
 });
 
 test('any other place is built in HD only if ?hdplace= names it (or all), and only while HD is on', () => {
-  assert.equal(hdPlaceOn('city', '', true), false, 'not asked for');
-  assert.equal(hdPlaceOn('city', '?hdplace=city', true), true);
-  assert.equal(hdPlaceOn('west', '?hdplace=city', true), false);
-  assert.equal(hdPlaceOn('west', '?debug&hdplace=city,west', true), true);
+  assert.equal(hdPlaceOn('west', '', true), false, 'not asked for');
+  assert.equal(hdPlaceOn('west', '?hdplace=west', true), true);
+  assert.equal(hdPlaceOn('mountain', '?hdplace=west', true), false);
+  assert.equal(hdPlaceOn('mountain', '?debug&hdplace=west,mountain', true), true);
   assert.equal(hdPlaceOn('west', '?hdplace=all', true), true);
-  assert.equal(hdPlaceOn('city', '?hdplace=city', false), false, 'HD off');
+  assert.equal(hdPlaceOn('west', '?hdplace=west', false), false, 'HD off');
 });
 
 test("an HD place's parts: those its account CDN layout says have an HD edition, by key and by id", () => {
@@ -209,4 +209,12 @@ test("an HD zone's colour is baked onto its vertices, over whatever shading they
   assert.ok(near(bakeColour(null, 3, 2, pane), [0.7, 0.75, 0.72, 0.7, 0.75, 0.72]), 'no colours of its own');
   assert.ok(near(bakeColour([1, 1, 1, 0.5, 0.5, 0.5], 3, 2, pane), [0.7, 0.75, 0.72, 0.35, 0.375, 0.36]));
   assert.ok(near(bakeColour([1, 1, 1, 1], 4, 1, pane), [0.7, 0.75, 0.72]), 'an alpha is dropped');
+});
+
+// the City's shop fronts and its cars' headlights: lit by the kit, but not on their HD editions' own lists (2026-12-27)
+test("the colours a kit lights on a part after dark, from its night list: that part's, or every part's", () => {
+  const night = [{ from: '#EDEAE3', to: '#fff1d2', parts: ['shop'] }, { from: '#2f3f52', to: '#ffd9a0', parts: ['tower', 'shop'] }, { from: '#ffffff', to: '#fff000' }];
+  assert.deepEqual([...litColours(night, 'shop')].sort(), ['2f3f52', 'edeae3', 'ffffff']);
+  assert.deepEqual([...litColours(night, 'tree')], ['ffffff']);
+  assert.equal(litColours(undefined, 'shop').size, 0);
 });

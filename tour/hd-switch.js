@@ -16,9 +16,9 @@ export function hdOn(search, bases) {
 }
 
 // whether the place `id` is built from its kit's HD editions, while HD is on: those of HD_PLACES (owner, 2026-12-26), and
-// any ?hdplace= names (city, or several, or all); ?hdplace=none for none, to compare. (About three times the triangles,
+// any ?hdplace= names (west, or several, or all); ?hdplace=none for none, to compare. (About three times the triangles,
 // in many more materials.)
-export const HD_PLACES = ['ocean', 'future'];
+export const HD_PLACES = ['city', 'ocean', 'future'];
 export function hdPlaceOn(id, search, on) {
   const asked = (new URLSearchParams(search).get('hdplace') ?? '').split(',');
   return !!on && !asked.includes('none') && (HD_PLACES.includes(id) || asked.includes(id) || asked.includes('all'));
@@ -28,6 +28,11 @@ export function hdPlaceOn(id, search, on) {
 // layout's { key: { id, hd } }) -> [{ key, id, url }]
 export function hdPartUrls(keys, parts, base) {
   return [...keys].filter((k) => parts?.[k]?.hd).map((key) => ({ key, id: parts[key].id, url: `${base}${parts[key].id}-hd.mjs` }));
+}
+
+// the colours a kit lights up on its part `key` after dark (night: its layout's list, { from, parts }) -> a Set of 'rrggbb'
+export function litColours(night, key) {
+  return new Set((night ?? []).filter((p) => !p.parts || p.parts.includes(key)).map((p) => p.from.slice(1).toLowerCase()));
 }
 
 // `count` vertices' colours (src, itemSize numbers each; null: white) times a material's colour { r, g, b } -> rgb, flat

@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { PART_BASES } from './config.js';
 import { firstOf, partBases, urlPart, cdnPart, urlModule } from './parts.js';
-import { hdOn, hdPlaceOn, hdPartUrls, plainGlass, bakeColour, hdCarUrl, envLevel, animalDress, isAccountCdn, withTimeout, jsonWithin, maskAccount, HD_ANIMALS } from './hd-switch.js';
+import { hdOn, hdPlaceOn, hdPartUrls, plainGlass, bakeColour, litColours, hdCarUrl, envLevel, animalDress, isAccountCdn, withTimeout, jsonWithin, maskAccount, HD_ANIMALS } from './hd-switch.js';
 
 export const HD = hdOn(globalThis.location?.search ?? '', PART_BASES);
 // the environment's strength by day, where the HD models sit with the flat models and the towns beside them. It lights a
@@ -75,6 +75,7 @@ export async function loadHdParts(id, kit, keys, layout = null) {
     await Promise.all(hdPartUrls(keys, data.parts, base).map(async (p) => {
       try {
         hdModules.set(p.id, await hdCar(p.key, () => urlModule(p.url)));
+        hdLit.set(p.id, litColours(data.night, p.key));
         const href = new URL(`./hd-part.js?part=${p.id}`, import.meta.url).href;
         urls.set(p.key, href).set(p.id, href);
       } catch (err) { warnFlat(`edition of the ${p.key}`, err); }
@@ -83,14 +84,16 @@ export async function loadHdParts(id, kit, keys, layout = null) {
   return urls;
 }
 const hdModules = new Map();   // asset id -> its HD module, as loaded
+const hdLit = new Map();       // and the colours its kit lights on it after dark (hd-switch.js litColours)
 // The HD module of the part `id` for a kit to build from. A kit lights its windows and lamps after dark by their colour,
 // found on their faces' vertices (kit.mjs lightUp), but an HD part has each zone's colour on its material: so for the
-// zones the part says light up (its `night`), the colour is moved onto the vertices, exactly the kit's own. Each such
+// zones the part says light up (its `night`), and any other of a colour the kit lights on it (the City's shop fronts, its
+// cars' headlights), the colour is moved onto the vertices, exactly the kit's own. Each such
 // zone's material is one for all the part's builds, with a hook of its own (doing nothing), so that merging keeps it as it
 // is: the kit turns up the one it made from it, not a copy.
 export function hdPartModule(id) {
-  const m = hdModules.get(id), zones = new Set(Object.keys(m.night ?? {})), made = new Map();
-  if (!zones.size) return m;
+  const m = hdModules.get(id), zones = new Set(Object.keys(m.night ?? {})), lit = hdLit.get(id) ?? new Set(), made = new Map();
+  if (!zones.size && !lit.size) return m;
   const plain = (mat) => {
     const key = `${mat.name}|${mat.color.getHexString()}`;
     if (!made.has(key)) {
@@ -103,7 +106,7 @@ export function hdPartModule(id) {
   const createAsset = (params) => {
     const obj = m.createAsset(params);
     obj.traverse((o) => {
-      if (!o.isMesh || Array.isArray(o.material) || !zones.has(o.material.name)) return;
+      if (!o.isMesh || Array.isArray(o.material) || !(zones.has(o.material.name) || (o.material.color && lit.has(o.material.color.getHexString())))) return;
       const g = o.geometry.clone(), c = g.attributes.color;
       g.setAttribute('color', new THREE.BufferAttribute(bakeColour(o.material.vertexColors && c ? c.array : null, c?.itemSize ?? 3, g.attributes.position.count, o.material.color), 3));
       o.geometry = g; o.material = plain(o.material);
