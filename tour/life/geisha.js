@@ -1,5 +1,5 @@
 // The geisha on the Futuristic place's billboards (life/future.js), from the owner's pixel art (2026-12-26): she looks out,
-// swaying a little, glancing about, blinking, winking slowly with a smile, then turns her head to one side and the other,
+// swaying a little, glancing about, blinking, winking slowly with a smile, and turns her head to either side as she likes,
 // her beads swinging; now and then the signal slips. geisha.png is five angles of her side by side, cut to the screen's
 // shape, made coarser (a block a pixel), and lined up by her eyes. Everything drawn is its own blocks, moved a whole block
 // at a time. Pure, on arrays of RGBA: no canvas, no three.js.
@@ -24,33 +24,50 @@ const IRIS = { x: [[61, 66], [84, 89]], y: [72, 73] };
 const LIPS = { row: 95, ends: [[67, 68], [81, 82]] };
 
 // ---- how she moves ----
-// the clip: [angle, for how long (s), when in it she blinks, when she winks]
-const SHOTS = [
-  [2, 6.4, [1.1, 3.2], 4.6], [1, 0.3], [0, 1.8, [0.9]], [1, 0.3],
-  [2, 2.4, [], 0.7], [3, 0.3], [4, 1.8, [0.9]], [3, 1.3, [0.5]],
-];
-const BLINK = 0.25, WINK = 0.9;
-export const CLIP = SHOTS.reduce((s, [, d]) => s + d, 0);
+// She looks one of three ways, full face or in profile to either side, for a while, then turns to one of the other two, by
+// chance (owner, 2026-12-26: not a loop): from side to side in one sweep, past full face without stopping. All in s
+const LOOKS = [0, FRONT, 4];
+const STAY = { [FRONT]: [2, 5.5], 0: [1.2, 3], 4: [1.2, 3] }, STEP = [0.2, 0.32];   // how long she looks a way; each angle on the way to the next
+const BLINK = 0.25, WINK = 0.9, WINKS = 0.6;   // (how often she winks, of the times she looks out for long enough)
 const shutting = (t, from, dur) => {
   const k = (t - from) / dur;
   return k <= 0 || k >= 1 ? 0 : Math.round(4 * Math.min(1, 1.6 * Math.sin(Math.PI * k))) / 4;
 };
 
-// how she is at t s: which angle, how far each eye is shut (0..1, the picture's left one first), and the rest
-export function poseAt(t) {
-  let at = t % CLIP, i = 0;
-  while (i < SHOTS.length - 1 && at >= SHOTS[i][1]) at -= SHOTS[i++][1];
-  const [view, , blinks = [], winkAt = Infinity] = SHOTS[i];
-  const blink = Math.max(0, ...blinks.map((b) => shutting(at, b, BLINK))), wink = shutting(at, winkAt, WINK);
-  const look = Math.sin(t * 0.7) + 0.5 * Math.sin(t * 0.31), slip = t % 11;
-  return {
-    view,
-    sway: Math.round(2 * Math.sin(t * 0.6)),
-    gaze: view !== FRONT ? 0 : look > 0.8 ? 1 : look < -0.8 ? -1 : 0,
-    lids: [blink, Math.max(blink, wink)],
-    smile: at > winkAt - 0.1 && at < winkAt + WINK + 0.5,
-    swing: Math.sin(t * 1.9),
-    glitch: slip > 10.7 ? { y: Math.floor((t * 37) % 90), h: 9, dx: Math.floor(t * 12) % 2 ? 5 : -4 } : null,
+// pose(t): how she is at t s, t never going back: which angle, how far each eye is shut (0..1, the picture's left one
+// first), and the rest. random: 0..1, as Math.random
+export function makeMoves(random = Math.random) {
+  const between = ([a, b]) => a + (b - a) * random();
+  // looking the way `view` for a while: when in it she blinks, and winks
+  const stay = (view) => {
+    const dur = between(STAY[view]), winkAt = view === FRONT && dur > 2.6 && random() < WINKS ? dur - WINK - 0.6 : Infinity;
+    const blinks = [];
+    for (let b = between([0.4, 1.4]); b < Math.min(dur, winkAt) - BLINK - 0.1; b += between([1.4, 3])) blinks.push(b);
+    return { view, dur, blinks, winkAt };
+  };
+  let now = stay(FRONT), since = 0, ahead = [];
+  return (t) => {
+    while (t >= since + now.dur) {
+      since += now.dur;
+      if (!ahead.length) {
+        const others = LOOKS.filter((v) => v !== now.view), to = others[Math.min(1, Math.floor(random() * 2))], way = Math.sign(to - now.view);
+        for (let v = now.view + way; v !== to; v += way) ahead.push({ view: v, dur: between(STEP), blinks: [], winkAt: Infinity });
+        ahead.push(stay(to));
+      }
+      now = ahead.shift();
+    }
+    const at = t - since, { view, blinks, winkAt } = now;
+    const blink = Math.max(0, ...blinks.map((b) => shutting(at, b, BLINK))), wink = shutting(at, winkAt, WINK);
+    const look = Math.sin(t * 0.7) + 0.5 * Math.sin(t * 0.31), slip = t % 11;
+    return {
+      view,
+      sway: Math.round(2 * Math.sin(t * 0.6)),
+      gaze: view !== FRONT ? 0 : look > 0.8 ? 1 : look < -0.8 ? -1 : 0,
+      lids: [blink, Math.max(blink, wink)],
+      smile: at > winkAt - 0.1,
+      swing: Math.sin(t * 1.9),
+      glitch: slip > 10.7 ? { y: Math.floor((t * 37) % 90), h: 9, dx: Math.floor(t * 12) % 2 ? 5 : -4 } : null,
+    };
   };
 }
 

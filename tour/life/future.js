@@ -4,7 +4,7 @@
 // round every block, a bright band rolling down, a flicker, a neon frame. One canvas, drawn LED.fps times a second, shared
 // by both screens. If her picture doesn't load, the screens are left as the kit has them.
 import * as THREE from 'three';
-import { SPRITE, VIEW, poseAt, lidsOf, geishaFrame } from './geisha.js';
+import { SPRITE, VIEW, makeMoves, lidsOf, geishaFrame } from './geisha.js';
 
 // the screen's face on the billboard, in its own frame (measured: its four panels together, facing its +z)
 const SCREEN = { x: [-1.74, 1.74], y: [0.81, 3.49], z: 0.345 };
@@ -24,7 +24,7 @@ const picture = async () => {
 
 // the screen's canvas, and draw(t): her as she is at t s
 function makeScreen(sheet) {
-  const lids = lidsOf(sheet);
+  const lids = lidsOf(sheet), poseAt = makeMoves();
   const canvas = document.createElement('canvas'), small = document.createElement('canvas');
   const W = canvas.width = VIEW.w * LED.px, H = canvas.height = VIEW.h * LED.px;
   small.width = VIEW.w; small.height = VIEW.h;
