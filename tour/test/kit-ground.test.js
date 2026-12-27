@@ -69,3 +69,12 @@ test('a lookup over a big terrain answers far quicker than casting onto every tr
   const each = (performance.now() - t0) / 20000;
   assert.ok(each < 0.01, `${(each * 1000).toFixed(2)} µs a point`);
 });
+
+test('asked for the ground between two heights, a lookup gives the highest face there, not one over or under it', () => {
+  const up = (y) => [-10, y, -10, -10, y, 10, 10, y, -10, 10, y, -10, -10, y, 10, 10, y, 10];
+  const g = groundIndex([...up(0), ...up(2), ...up(2.5), ...up(6)]);   // sand, a deck's boards, its kerb, an awning
+  assert.equal(g.at(1, 2, 1, 3), 2.5);
+  assert.equal(g.at(1, 2, 1, 2.2), 2);
+  assert.equal(g.at(1, 2, 3, 5), null);
+  assert.equal(g.at(1, 2), 6);
+});

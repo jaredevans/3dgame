@@ -2,7 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TRAIN_SPECS, HD_EDITIONS } from '../trains/specs.js';
-import { isAccountCdn, hdOn, hdCarUrl } from '../hd-switch.js';
+import { isAccountCdn, hdOn, hdCarUrl, hdPlaceOn, hdPartUrls, plainGlass } from '../hd-switch.js';
+import { PLACES } from '../world-data.js';
+import { KIT_IDS } from '../kit-ids.js';
 
 const ACCOUNT = 'https://polyfork.dev/c/tok123/';
 const bases = (first) => [first, './kits/parts/', 'https://polyfork.dev/cdn/'];
@@ -155,4 +157,38 @@ test('jsonWithin: a JSON fetch that hangs is a timeout (and aborted), so firstOf
   assert.ok(skip.has('https://hung/'));
   await firstOf(['https://hung/', 'https://ok/'], 'b.json', load, () => {}, { wait: 5, skip });
   assert.deepEqual(tried, ['https://hung/a.json', 'https://ok/a.json', 'https://ok/b.json']);
+});
+
+test('a place is built in HD only if ?hdplace= names it (or all), and only while HD is on', () => {
+  assert.equal(hdPlaceOn('ocean', '', true), false, 'not asked for');
+  assert.equal(hdPlaceOn('ocean', '?hdplace=ocean', true), true);
+  assert.equal(hdPlaceOn('city', '?hdplace=ocean', true), false);
+  assert.equal(hdPlaceOn('city', '?debug&hdplace=ocean,city', true), true);
+  assert.equal(hdPlaceOn('west', '?hdplace=all', true), true);
+  assert.equal(hdPlaceOn('ocean', '?hdplace=ocean', false), false, 'HD off');
+});
+
+test("an HD place's parts: those its account CDN layout says have an HD edition, by key and by id", () => {
+  const parts = { hut: { id: 'hut-1a2b3c', hd: true }, tuft: { id: 'tuft-4d5e6f' }, pier: { id: 'pier-777aaa', hd: true } };
+  assert.deepEqual(hdPartUrls(['hut', 'tuft', 'gone'], parts, ACCOUNT), [{ key: 'hut', id: 'hut-1a2b3c', url: `${ACCOUNT}hut-1a2b3c-hd.mjs` }]);
+  assert.deepEqual(hdPartUrls(['hut'], undefined, ACCOUNT), []);
+});
+
+// Polyfork withdrew the slab apartment block: the CDN serves it no more. The Futuristic place leaves it out wherever its
+// kit comes from, and stands the kit's own capsule towers on its two plots, lit after dark
+test("the Futuristic place's withdrawn slab blocks are left out, a lit tower on each of their plots", () => {
+  const f = PLACES.future;
+  assert.ok(f.build.skip.includes('slab-apartment-block'));
+  assert.deepEqual(f.extras.map((e) => [e.x, e.z]), [[-40, -30], [-40, -18]]);
+  for (const e of f.extras) { assert.ok(KIT_IDS[f.kit][e.key], `${e.key} is not in the kit`); assert.ok(!f.build.skip.includes(e.key)); assert.equal(e.lit, true); }
+});
+
+test("an HD place's light-transmitting glass is made plain see-through glass; anything else is left alone", () => {
+  const glass = { transmission: 1, opacity: 1, transparent: false, depthWrite: true };
+  assert.equal(plainGlass(glass), true);
+  assert.equal(glass.transmission, 0, 'no second drawing of the scene');
+  assert.ok(glass.transparent && glass.opacity > 0.2 && glass.opacity < 0.5 && !glass.depthWrite);
+  const paint = { transmission: 0, opacity: 1, transparent: false };
+  assert.equal(plainGlass(paint), false);
+  assert.deepEqual(paint, { transmission: 0, opacity: 1, transparent: false });
 });

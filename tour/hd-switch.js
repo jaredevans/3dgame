@@ -15,6 +15,29 @@ export function hdOn(search, bases) {
   return isAccountCdn(bases?.[0]);
 }
 
+// whether the place `id` is built from its kit's HD editions: only if ?hdplace= names it (ocean, or several, or all), while
+// HD is on. (A trial, 2026-12-26: they are about three times the triangles, in many more materials.)
+export function hdPlaceOn(id, search, on) {
+  const asked = (new URLSearchParams(search).get('hdplace') ?? '').split(',');
+  return !!on && (asked.includes(id) || asked.includes('all'));
+}
+
+// the HD modules of a kit's parts `keys`, for those its layout on the account CDN says have an HD edition (parts: that
+// layout's { key: { id, hd } }) -> [{ key, id, url }]
+export function hdPartUrls(keys, parts, base) {
+  return [...keys].filter((k) => parts?.[k]?.hd).map((key) => ({ key, id: parts[key].id, url: `${base}${parts[key].id}-hd.mjs` }));
+}
+
+// an HD part's glass that lets light through (transmission) made plain see-through glass: three.js draws everything solid in
+// view a second time whenever any of the former is in view (Oceanside's lamps and windows doubled a frame's drawing).
+// -> whether it was changed
+export function plainGlass(m) {
+  if (!(m?.transmission > 0)) return false;
+  m.opacity = Math.min(m.opacity ?? 1, Math.max(0.25, 1 - m.transmission * 0.7));
+  Object.assign(m, { transmission: 0, transparent: true, depthWrite: false, needsUpdate: true });
+  return true;
+}
+
 // a kit car's HD module, <account CDN><asset id>-hd.mjs, or null (HD off, or no HD edition of that part)
 export function hdCarUrl(key, { on, bases, editions = HD_EDITIONS }) {
   const id = editions[key];

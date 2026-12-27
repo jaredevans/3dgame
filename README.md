@@ -29,7 +29,7 @@ Each train also has a card at the bottom of the screen with a throttle slider an
 
 ## Scenic Tour
 
-Drive a full-size train round a ring of five places in a big open world, get out at each station, walk across the town to its other station, and take the next train on. The design is in [`docs/superpowers/specs/2026-11-20-scenic-tour-design.md`](docs/superpowers/specs/2026-11-20-scenic-tour-design.md).
+Drive a full-size train round a ring of five places in a big open world, get out at each station, walk across the town to its other station, and take the next train on. (Its design documents are kept on the owner's machine, not in this repo.)
 
 The ring, each leg about 90 seconds at the train's normal speed, with its own train:
 
@@ -123,7 +123,7 @@ It copies every part the tour's code (or a Scenic Tour plan) names, and nothing 
 
 With a paid Polyfork account, the parts can come from your account's own CDN link instead: copy `tour/local.example.js` to `tour/local.js` and put your `cdn_base` in it. That file is gitignored, since the link is yours; with it the tour tries your account first, then `kits/parts/`, then the public CDN. (Without it, the browser notes one missing `tour/local.js` (a 404 in the console: a static page can't know a file isn't there without asking for it) and carries on.) Two other 404s are expected once the Wild West is built (as you near it, or teleport to the Mountain next door): its kit's own layout asks Polyfork's CDN for two figures' clips it hasn't got (`anim-laughing.json`, `anim-drinking.json`), and those two stand idle instead. `?cdn=<base url>` loads these parts from that address only; if they can't be loaded, the tour goes on without them (the suburbs, or that event).
 
-With the account link configured, the trains and animals that have an HD edition (a high-poly model with its own materials) are loaded from your account in HD; `?hd=0` turns HD off, to compare or on a slow machine (`?cdn=` turns it off too). If an HD model doesn't arrive in time, the flat one is used. HD's animal materials use Polyfork's `materials.mjs`, which `scripts/extract-parts.mjs` copies into `kits/parts/` with the parts.
+With the account link configured, the trains and animals that have an HD edition (a high-poly model with its own materials) are loaded from your account in HD; `?hd=0` turns HD off, to compare or on a slow machine (`?cdn=` turns it off too). If an HD model doesn't arrive in time, the flat one is used. Add `?hdplace=ocean` to build Oceanside's buildings and props in HD too (a trial: any place's id, several with commas, or `all`). HD's animal materials use Polyfork's `materials.mjs`, which `scripts/extract-parts.mjs` copies into `kits/parts/` with the parts.
 
 ## Run it locally
 

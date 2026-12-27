@@ -128,7 +128,13 @@ export const PLACES = {
   future: { name: 'Futuristic', kit: KITS.future, centre: { x: -1065, z: 1200 }, y: 10, rot: 165 * Math.PI / 180, ground: 10,
     size: [140, 156], offset: [-2, 2], landMin: -4.5,
     station: 'future',   // its stations in its own style (station-style.js): the Chrome Arcology's
-    build: { keep: ['holo-billboard-frame'] },   // (its screens: a geisha's face, life/future.js)
+    // (its screens kept apart: a geisha's face, life/future.js. Polyfork has withdrawn the slab apartment block, so the CDN
+    // hasn't it: left out wherever the kit comes from, two more of its capsule towers on their plots)
+    build: { keep: ['holo-billboard-frame'], skip: ['slab-apartment-block'] },
+    extras: [
+      { key: 'capsule-residential-tower', params: { floors: 6, cap: 'drum' }, x: -40, z: -30, lit: true },
+      { key: 'capsule-residential-tower', params: { floors: 6 }, x: -40, z: -18, lit: true },
+    ],
     // the bullet train arrives along the south side; the Metro Glide leaves from the north-west side, heading north-north-east
     stations: [
       { leg: 'west-future', end: 'end', role: 'arrival', platformLength: 120 },

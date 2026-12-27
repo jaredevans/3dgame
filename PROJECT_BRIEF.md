@@ -101,7 +101,7 @@ Track-building notes, read from the kits rather than assumed:
 
 ## Scenic Tour
 
-A second mode, reached from the basement's "Scenic Tour ▸" button: a full-size ring of five themed places (Downtown City, Oceanside, Mountain, Wild West, Futuristic) joined by 90-second scenic routes, each with its own train, where you drive from the cab and walk round each place between trains. Its design is `docs/superpowers/specs/2026-11-20-scenic-tour-design.md`; it lives in `tour.html` and `tour/`, and its Polyfork kits are self-hosted (`kits/`, never committed).
+A second mode, reached from the basement's "Scenic Tour ▸" button: a full-size ring of five themed places (Downtown City, Oceanside, Mountain, Wild West, Futuristic) joined by 90-second scenic routes, each with its own train, where you drive from the cab and walk round each place between trains. Its design is `docs/superpowers/specs/2026-11-20-scenic-tour-design.md` (`docs/` is kept on the owner's machine, never committed); it lives in `tour.html` and `tour/`, and its Polyfork kits are self-hosted (`kits/`, never committed).
 
 Status: Phase 4 done. Phase 2 built the whole ring, all five places and their five trains, driven either way, with walking across each town between its two stations, a full day of sky over one lap (night places lit), suburbs and scenery along the lines, and streaming that builds what's beyond a place while you stand at it, so nothing loads while you drive. Phase 3 added:
 - **Events on every leg**, played by actors built while you stand at a platform: the lighthouse, boats, gulls, dolphins and a freight on the coast; deer, a shower and its rainbow, an eagle and a work train on the climb; snow, a rockfall, riders, wild horses, tumbleweeds and a stagecoach down the canyon; the wind and solar farms, a passing bullet, a rocket launch and drones on the desert; flying pods round the Futuristic place's towers, helicopters and drones over Downtown City, suburban traffic and an airliner coming in to land on the way back to the City.
@@ -172,4 +172,4 @@ Building or editing the layout, collisions and derailments, a goal or score, mul
 
 ## What is in git
 
-`index.html`, this brief, `README.md` and `.gitignore` for the basement; `tour.html`, `tour/` and `docs/` for the Scenic Tour. The basement needs nothing else; the tour also needs the self-hosted kits.
+`index.html`, this brief, `README.md` and `.gitignore` for the basement; `tour.html` and `tour/` for the Scenic Tour. The basement needs nothing else; the tour also needs the self-hosted kits.

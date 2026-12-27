@@ -18,5 +18,9 @@
 polyfork-catalog*.zip
 polyfork-catalog/
 
+# the owner's own documents (design specs and plans, Polyfork's reference files, licence and account CDN link): kept
+# on this machine, never committed
+/docs/
+
 # the owner's own settings (their Polyfork account CDN link): never committed
 /tour/local.js

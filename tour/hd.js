@@ -8,8 +8,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { PART_BASES } from './config.js';
-import { firstOf, partBases, urlPart, cdnPart } from './parts.js';
-import { hdOn, hdCarUrl, envLevel, animalDress, isAccountCdn, withTimeout, jsonWithin, maskAccount, HD_ANIMALS } from './hd-switch.js';
+import { firstOf, partBases, urlPart, cdnPart, urlModule } from './parts.js';
+import { hdOn, hdPlaceOn, hdPartUrls, plainGlass, hdCarUrl, envLevel, animalDress, isAccountCdn, withTimeout, jsonWithin, maskAccount, HD_ANIMALS } from './hd-switch.js';
 
 export const HD = hdOn(globalThis.location?.search ?? '', PART_BASES);
 // the environment's strength by day, where the HD models sit with the flat models and the towns beside them. It lights a
@@ -58,6 +58,30 @@ export function hdFailed(key, err) {
   failed.add(key);
   if (err?.timeout) down = true;
   warnFlat(err?.timeout ? 'editions (the account CDN did not answer)' : `edition of the ${key}`, err);
+}
+
+// ---- a place built from its kit's HD editions (?hdplace=, a trial) ----
+// Each part's HD module is loaded here, and the kit's buildKit is given its URL in place of the flat one's (places.js).
+// (Not buildKit's own edition: 'hd': that needs terrain-hd.mjs, which Polyfork's CDN doesn't serve, so the ground stays
+// the kit's own.) A part with no HD edition, or whose module doesn't load in time, is flat.
+// place `id`, its kit, the part keys it's to be built of, and the kit's layout on the account CDN if it's in hand
+// -> Map of each HD part's URL, by its key and by its id (empty: all flat)
+export async function loadHdParts(id, kit, keys, layout = null) {
+  const urls = new Map(), base = partBases()[0];
+  if (!hdPlaceOn(id, globalThis.location?.search ?? '', HD)) return urls;
+  try {
+    const data = layout ?? await jsonWithin(`${base}kit-${kit}-layout.json`, HD_WAIT * 1000);
+    await Promise.all(hdPartUrls(keys, data.parts, base).map(async (p) => {
+      try { await hdCar(p.key, () => urlModule(p.url)); urls.set(p.key, p.url).set(p.id, p.url); } catch (err) { warnFlat(`edition of the ${p.key}`, err); }
+    }));
+  } catch (err) { warnFlat(`editions of the parts of ${id}`, err); }
+  return urls;
+}
+// the light the HD parts of a place are authored for, on those alone: an HD part's materials are physical ones
+// (MeshPhysicalMaterial), and the flat parts' and the ground's aren't. Their glass is made plain (plainGlass)
+export function hdLightPlace(root) {
+  root.traverse((o) => { for (const m of [].concat(o.material ?? [])) if (m.isMeshPhysicalMaterial) plainGlass(m); });
+  return hdLight(root, (o) => [].concat(o.material).some((m) => m.isMeshPhysicalMaterial));
 }
 
 let envMap = null, level = 1;

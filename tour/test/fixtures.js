@@ -8,7 +8,7 @@ export const TOWERS = {
   future: [
     { x: -2, z: -52, r: 11.3, from: 0, top: 41 },                                            // the monolith tower
     { x: -56, z: -8, r: 5.7, from: 0, top: 31 }, { x: -48, z: -8, r: 5.7, from: 0, top: 31 },   // the capsule towers
-    { x: -40, z: -30, r: 8.5, from: 0, top: 25 }, { x: -40, z: -18, r: 8.5, from: 0, top: 25 }, // the slab blocks
+    { x: -40, z: -30, r: 5.7, from: 0, top: 27 }, { x: -40, z: -18, r: 5.7, from: 0, top: 27 }, // and the two on the slab blocks' plots
     { x: 0, z: 46, r: 5.7, from: 0, top: 21 }, { x: -23, z: 45, r: 5.7, from: 0, top: 21 },    // the vertical farms
     { x: -12, z: 46, r: 9, from: 25, top: 29 },                                               // the sky bridges
     { x: 40, z: -24, r: 11.3, from: 0, top: 14 },                                             // the depot

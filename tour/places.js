@@ -1,36 +1,49 @@
 // A place: its kit built with buildKit(), put where world-data says, with walking and ground queries in world space.
 import * as THREE from 'three';
-import { kitModule, kitModuleHref, urlModule, urlModuleHref, part } from './parts.js';
+import { kitModule, kitModuleHref, urlModule, urlModuleHref, urlPart, part } from './parts.js';
+import { loadHdParts, hdLightPlace } from './hd.js';
 import { kitUrl, KIT_BASE, KIT_CDN } from './config.js';
 import { PLACES, LEGS, EXTRA_REACH, legRoute } from './world-data.js';
 import { landSampler, LAND_MIN } from './land.js';
 import { groundIndex } from './kit-ground.js';
 import { buildWalkway } from './walkways.js';
 
-// the kit's ground as a lookup (kit-ground.js), in its own frame: the same heights its groundAt() casts a ray for, from
-// its terrain's triangles, each wound as a ray from above would meet it. Off them all, the plain at its foot, as
-// groundAt says.
-function kitGround(kitPlace) {
+// the triangles of `what` (in the kit's group), in the kit's frame, each wound as a ray from above would meet it, for a
+// lookup (kit-ground.js); near(box): only the meshes and triangles it says yes to, by their box in that frame
+function trianglesOf(kitPlace, what, near = null) {
   const root = kitPlace.group;
   root.updateWorldMatrix(true, true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), m = new THREE.Matrix4();
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), tris = [];
-  kitPlace.terrain.traverse((o) => {
-    if (!o.isMesh) return;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), tris = [], box = new THREE.Box3();
+  what.traverse((o) => {
+    if (!o.isMesh || o.isSkinnedMesh) return;   // (a figure standing there isn't ground)
     const pos = o.geometry.attributes.position, idx = o.geometry.index, n = idx ? idx.count : pos.count;
     m.multiplyMatrices(inv, o.matrixWorld);
+    if (near && !near(box.setFromBufferAttribute(pos).applyMatrix4(m))) return;
     // three.js tests a face's side in the mesh's own frame: a mirroring transform turns its winding over
     const side = [].concat(o.material)[0]?.side ?? THREE.FrontSide, flip = m.determinant() < 0;
     const at = (k, v) => v.fromBufferAttribute(pos, idx ? idx.getX(k) : k).applyMatrix4(m);
     for (let k = 0; k + 2 < n; k += 3) {
       at(k, a); at(k + 1, b); at(k + 2, c);
+      if (near && !near(box.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c))) continue;
       if (side !== THREE.BackSide) tris.push(a.x, a.y, a.z, ...(flip ? [c.x, c.y, c.z, b.x, b.y, b.z] : [b.x, b.y, b.z, c.x, c.y, c.z]));
       if (side !== THREE.FrontSide) tris.push(a.x, a.y, a.z, ...(flip ? [b.x, b.y, b.z, c.x, c.y, c.z] : [c.x, c.y, c.z, b.x, b.y, b.z]));
     }
   });
-  const index = groundIndex(tris), foot = kitPlace.groundAt(1e7, 1e7);   // far off the island: the plain at its foot
+  return tris;
+}
+
+// the kit's ground as a lookup, in its own frame: the same heights its groundAt() casts a ray for, from its terrain's
+// triangles. Off them all, the plain at its foot, as groundAt says.
+function kitGround(kitPlace) {
+  const index = groundIndex(trianglesOf(kitPlace, kitPlace.terrain)), foot = kitPlace.groundAt(1e7, 1e7);   // far off the island: the plain at its foot
   return (lx, lz) => index.at(lx, lz) ?? foot;
 }
+
+// the part keys a place is built of: its kit's layout's, but for those its build leaves out (def.build.skip), and its extras'
+const partKeys = (def, layout) => new Set([...layout.filter((r) => r?.part && r.part !== '_terrain').map((r) => r.part),
+  ...(def.extras ?? []).map((e) => e.key)].filter((k) => !def.build?.skip?.includes(k)));
+const hdParts = new Map();   // place id -> its HD parts' URLs, by key and by id (hd.js loadHdParts), as last fetched
 
 // a place's download, apart from its build: every module its kit's buildKit() will import (its kit.mjs and helpers, its
 // ground's terrain.mjs, and the part of each piece in its LAYOUT.json), at the URLs buildKit imports them by, so that
@@ -39,15 +52,17 @@ function kitGround(kitPlace) {
 // goes on without a missing part).
 export async function fetchPlace(id, { onProgress = () => {} } = {}) {
   const def = PLACES[id];
-  if (KIT_CDN) return fetchCdnPlace(def, onProgress);
+  if (KIT_CDN) return fetchCdnPlace(id, def, onProgress);
   const get = (file) => kitModule(def.kit, file).then(onProgress, onProgress);
   const helpers = ['kit.mjs', '_internal/merge.mjs', '_internal/stage.mjs', '_internal/clips.mjs', ...(def.build?.city ? ['_internal/city.mjs'] : [])];
   const res = await fetch(new URL(kitUrl(def.kit, 'LAYOUT.json'), location.href).href).catch(() => null);
   onProgress();
   const layout = res?.ok ? await res.json().catch(() => []) : [];
-  const parts = new Set(layout.filter((r) => r?.part && r.part !== '_terrain').map((r) => r.part));
+  const parts = partKeys(def, layout);
+  const hd = await loadHdParts(id, def.kit, parts);
+  hdParts.set(id, hd);
   const ground = layout.some((r) => r?.part === '_terrain') && !def.build?.city ? ['terrain.mjs'] : [];
-  await Promise.all([...helpers, ...ground, ...[...parts].map((k) => `${k}.mjs`)].map(get));
+  await Promise.all([...helpers, ...ground, ...[...parts].filter((k) => !hd.has(k)).map((k) => `${k}.mjs`)].map(get));
 }
 
 // The same, for a kit built from the account CDN (config.js KIT_CDN): its layout there (each part's id and its ground's
@@ -55,7 +70,7 @@ export async function fetchPlace(id, { onProgress = () => {} } = {}) {
 // had is thrown (no folder to fall back on), naming the URL as a module's failure does
 const cdnLayouts = new Map();   // kit id -> its CDN layout
 const cdnHref = (file) => urlModuleHref(`${KIT_CDN}${file}`);
-async function fetchCdnPlace(def, onProgress) {
+async function fetchCdnPlace(id, def, onProgress) {
   const url = kitUrl(def.kit, 'LAYOUT.json');
   const res = await fetch(url).catch((err) => ({ ok: false, statusText: err.message }));
   onProgress();
@@ -63,7 +78,10 @@ async function fetchCdnPlace(def, onProgress) {
   const data = await res.json();
   cdnLayouts.set(def.kit, data);
   const get = (load) => load.then(onProgress, onProgress);
-  const ids = new Set(data.layout.filter((r) => r?.part && r.part !== '_terrain').map((r) => data.parts[r.part]?.id).filter(Boolean));
+  const parts = partKeys(def, data.layout);
+  const hd = await loadHdParts(id, def.kit, parts, data);
+  hdParts.set(id, hd);
+  const ids = new Set([...parts].filter((k) => !hd.has(k)).map((k) => data.parts[k]?.id).filter(Boolean));
   const ground = data.terrain && !def.build?.city && data.layout.some((r) => r?.part === '_terrain') ? [data.terrain] : [];
   await Promise.all([
     get(kitModule(def.kit, 'kit.mjs')),
@@ -122,32 +140,27 @@ function solidParts(kitPlace, def) {
 }
 
 // the heights of the decks a walker walks on (def.decks: Oceanside's boardwalk and dune walkover), in the kit's frame,
-// sampled once every DECK_STEP m over each by a ray straight down onto the kit (the place's group placed already; its
-// parts are merged into a few meshes, so the first thing hit within the deck's own height, over its footprint) -> at(lx,
-// lz) -> its deck's height there, or null off them
+// sampled once every DECK_STEP m over each: the highest face turned up within the deck's own height, over its footprint
+// (its parts are merged into a few meshes, so of whatever is there), from a lookup of the triangles over the decks. (A ray
+// a point took some 20 s at boot with Oceanside in HD, and held up everything else loading.) -> at(lx, lz) -> its deck's
+// height there, or null off them
 const DECK_STEP = 0.25;
-function deckHeights(kitPlace, def, toWorld) {
+function deckHeights(kitPlace, def) {
   const keys = new Set(def.decks ?? []);
   if (!keys.size || !kitPlace.boxes) return () => null;
-  const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3();
-  const grids = [], objs = [kitPlace.group];
-  for (const key of keys) {
-    for (const b of kitPlace.boxes({ minHeight: 0 }).filter((x) => x.key === key)) {
-      const lo = b.box.min.y + 0.3, hi = b.box.max.y + 0.05;
-      const x0 = b.box.min.x, z0 = b.box.min.z, nx = Math.ceil((b.box.max.x - x0) / DECK_STEP) + 1, nz = Math.ceil((b.box.max.z - z0) / DECK_STEP) + 1;
-      const h = new Float32Array(nx * nz).fill(NaN);
-      for (let i = 0; i < nx; i++) {
-        for (let j = 0; j < nz; j++) {
-          const [wx, wz] = toWorld(x0 + i * DECK_STEP, z0 + j * DECK_STEP);
-          ray.set(from.set(wx, def.y + b.box.max.y + 5, wz), down);
-          for (const hit of ray.intersectObjects(objs, true)) {
-            const y = hit.point.y - def.y;
-            if (y <= hi && y >= lo) { h[j * nx + i] = y; break; }
-          }
-        }
+  const grids = [], decks = kitPlace.boxes({ minHeight: 0 }).filter((b) => keys.has(b.key));
+  const over = decks.map((b) => b.box.clone().expandByScalar(DECK_STEP * 2));   // (the samples run a step past the box)
+  const index = groundIndex(trianglesOf(kitPlace, kitPlace.group, (box) => over.some((d) => d.intersectsBox(box))), { cell: 0.5 });
+  for (const b of decks) {
+    const lo = b.box.min.y + 0.3, hi = b.box.max.y + 0.05;
+    const x0 = b.box.min.x, z0 = b.box.min.z, nx = Math.ceil((b.box.max.x - x0) / DECK_STEP) + 1, nz = Math.ceil((b.box.max.z - z0) / DECK_STEP) + 1;
+    const h = new Float32Array(nx * nz).fill(NaN);
+    for (let i = 0; i < nx; i++) {
+      for (let j = 0; j < nz; j++) {
+        h[j * nx + i] = index.at(x0 + i * DECK_STEP, z0 + j * DECK_STEP, lo, hi) ?? NaN;
       }
-      grids.push({ x0, z0, nx, nz, h });
     }
+    grids.push({ x0, z0, nx, nz, h });
   }
   return (lx, lz) => {
     let best = null;
@@ -168,11 +181,13 @@ export async function buildPlace(id, { onProgress = null } = {}) {
   const { buildKit } = await kitModule(def.kit, 'kit.mjs');
   // where its kit is, and its parts by the URLs fetchPlace loaded them by (a fresh one for any given up on: parts.js
   // makeModules): its folder, by part key; or the account CDN, by part id, from the layout fetchPlace kept
+  const hd = hdParts.get(id) ?? new Map();
   const from = KIT_CDN
-    ? { base: KIT_CDN, kit: def.kit, data: cdnLayouts.get(def.kit), moduleUrl: (partId) => cdnHref(`${partId}.mjs`) }
-    : { folder: new URL(kitUrl(def.kit, '', KIT_BASE), location.href).href, moduleUrl: (partId) => kitModuleHref(def.kit, `${partId}.mjs`) };
+    ? { base: KIT_CDN, kit: def.kit, data: cdnLayouts.get(def.kit), moduleUrl: (partId) => (hd.has(partId) ? urlModuleHref(hd.get(partId)) : cdnHref(`${partId}.mjs`)) }
+    : { folder: new URL(kitUrl(def.kit, '', KIT_BASE), location.href).href, moduleUrl: (partId) => (hd.has(partId) ? urlModuleHref(hd.get(partId)) : kitModuleHref(def.kit, `${partId}.mjs`)) };
   if (KIT_CDN && !from.data) throw new Error(`${def.kit}: built before its layout was fetched`);
   const kitPlace = await buildKit({ ...from, ...def.build, onProgress: onProgress && (() => onProgress()) });
+  if (hd.size) hdLightPlace(kitPlace.group);
   const group = new THREE.Group();
   group.name = `place ${id}`;
   group.add(kitPlace.group);
@@ -193,7 +208,7 @@ export async function buildPlace(id, { onProgress = null } = {}) {
   // times a step: is it land, is it in bounds, how high is it)
   let lastX = NaN, lastZ = NaN, lastG = null;
   const groundAt = kitPlace.terrain ? kitGround(kitPlace) : (lx, lz) => kitPlace.groundAt(lx, lz);
-  const decks = deckHeights(kitPlace, def, toWorld);
+  const decks = deckHeights(kitPlace, def);
   const ground = (lx, lz) => {
     if (lx !== lastX || lz !== lastZ) {
       lastX = lx; lastZ = lz; lastG = groundAt(lx, lz);
@@ -237,7 +252,8 @@ export async function buildPlace(id, { onProgress = null } = {}) {
     // the extra parts round the composed place, stood on the terrain (with this place's patch in it)
     async addExtras(terrain) {
       for (const e of def.extras ?? []) {
-        const obj = await part(def.kit, e.key, e.params ?? {});
+        const obj = hd.has(e.key) ? hdLightPlace(await urlPart(hd.get(e.key), e.key, e.params ?? {})) : await part(def.kit, e.key, e.params ?? {});
+        if (e.lit) kitPlace.light?.(obj, e.key);   // its windows come on after dusk with the kit's own
         const [x, z] = toWorld(e.x, e.z);
         obj.position.set(x, terrain.heightAt(x, z) + 0.15, z);
         obj.rotation.y = def.rot + (e.rot ?? 0);

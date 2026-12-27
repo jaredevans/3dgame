@@ -5,7 +5,7 @@
 
 // tris: flat [ax, ay, az, bx, by, bz, cx, cy, cz, ...] in the frame you query, each wound as its mesh draws it; a ray
 // from above meets only faces turned up towards it (front faces: three.js's FrontSide; pass a BackSide mesh's triangles
-// reversed). -> { at(x, z) -> the highest such face's height there, or null off them all }
+// reversed). -> { at(x, z, lo, hi) -> the highest such face's height there (of those from lo to hi, if given), or null }
 export function groundIndex(tris, { cell = 2 } = {}) {
   const keep = [];
   for (let t = 0; t < tris.length; t += 9) {
@@ -33,7 +33,7 @@ export function groundIndex(tris, { cell = 2 } = {}) {
   const EPS = 1e-9;
   return {
     count: keep.length,
-    at(x, z) {
+    at(x, z, lo = -Infinity, hi = Infinity) {
       const i = Math.floor((x - x0) / cell), j = Math.floor((z - z0) / cell);
       if (i < 0 || j < 0 || i >= nx || j >= nz) return null;
       let best = null;
@@ -42,7 +42,7 @@ export function groundIndex(tris, { cell = 2 } = {}) {
         const u = (px * T[o + 8] - pz * T[o + 6]) * T[o + 9], v = (T[o + 3] * pz - T[o + 5] * px) * T[o + 9];
         if (u < -EPS || v < -EPS || u + v > 1 + EPS) continue;
         const y = T[o + 1] + u * T[o + 4] + v * T[o + 7];
-        if (best === null || y > best) best = y;
+        if (y >= lo && y <= hi && (best === null || y > best)) best = y;
       }
       return best;
     },
