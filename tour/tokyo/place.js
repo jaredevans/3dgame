@@ -5,6 +5,7 @@
 export const PEOPLE = ['office-worker-light-suit', 'teen-in-streetwear', 'tourist-with-backpack', 'elderly-woman-with-umbrella',
   'food-delivery-rider', 'police-officer', 'station-attendant'];
 
+const SITE = { x0: 14, x1: 30, z0: 14, z1: 30, h: 7 };
 export const TOKYO = {
   id: 'tokyo', name: 'Tokyo', kit: 'contemporary-tokyo-downtown-da1b75',
   centre: { x: 0, z: 0 }, y: 0, rot: 0, size: [128, 144],
@@ -12,8 +13,12 @@ export const TOKYO = {
   passable: PEOPLE,
   // the glass tower with a flat roof, not the kit's stepped one: there's to be room on it
   rows: { 'glass-office-tower': { crown: 'flat' } },
+  clear: SITE,   // (the garage's)
   // where you come in: the middle of the crossing, facing the glass tower and looking up (pitch, rad) past yourself at the skyline; the view comes down as you move
   arrive: { x: 4, z: 12, yaw: Math.PI, pitch: 0.42 },
+  // where the garage stands, in the little park by the crossing (its room: rooms.js; built in room.js), h m high: its
+  // shutter to the avenue on its -x side, its door on its -z side
+  garage: SITE,
   // the kit's own clocks, each to have a face of ours laid over it (clocks.js): its clock tower's four, and the one on the
   // station's departure board. yaw: the way it looks out; r: m
   dials: [
@@ -32,8 +37,15 @@ export const layRows = (layout, rows) => (rows
 
 // where you may walk: on the kit's paving (its tiles' top, PAVED m up; its own ground lies a metre lower), nowhere else
 const PAVED = 0.05;
+const inRect = ({ x0, x1, z0, z1 }, x, z, r) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r;
 export const walkable = (place) => ({
-  blocked: (x, z, r) => place.blocked(x, z, r),
+  blocked: (x, z, r) => (inRect(TOKYO.garage, x, z, r) ? 'garage' : place.blocked(x, z, r)),
   inBounds: (x, z) => !!place.kitPlace.surfaceAt(x, z),
   heightAt: () => PAVED,
 });
+
+// a kit's layout with a site cleared in it (rect { x0, x1, z0, z1 }): all that stands on it or may reach over its edge is
+// taken away, but the ground -> a new layout, or the same one if there's no site
+const REACH = 2.6;   // m: how far a tree's or a canopy's row is from its edge at most
+const GROUND = /tile|road|^_/;
+export const layClear = (layout, rect) => (rect ? layout.filter((r) => GROUND.test(r.part) || !inRect(rect, r.x, r.z, REACH)) : layout);
