@@ -49,7 +49,7 @@ export async function buildRoom(id, { renderer, camera, player, story, picture }
   const hemi = new THREE.HemisphereLight(lamp, floor, 2 * level), spot = new THREE.SpotLight(lamp, 13 * level * H, 0, 1.25, 0.6, 1.4);
   spot.position.set(W * 0.12, H - 0.15, D * 0.1); spot.target.position.set(0, 0, 0);
   spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.camera.near = 0.3; spot.shadow.bias = -0.0006; spot.shadow.normalBias = 0.02;
-  const own = new THREE.PointLight('#aebcff', 1.2, 4, 1.8);   // (and yours)
+  const own = new THREE.PointLight('#aebcff', 0.6, 4, 1.8);   // (and yours)
   scene.add(hemi, spot, spot.target, own);
   scene.background = new THREE.Color('#000000');
 

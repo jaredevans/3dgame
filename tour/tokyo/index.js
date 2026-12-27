@@ -127,10 +127,10 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
   const visits = makeVisits({
     ids: Object.keys(ROOMS), veil,
     load: (id, its) => buildRoom(id, { renderer, camera, player, story, picture }, its),
-    onIn(it) { room = it; stand(it.room.enter, 0, it.scene); },
+    onIn(it) { room = it; words.hush(); stand(it.room.enter, 0, it.scene); },
     onOut(id) {
       const { x, z, yaw } = ROOMS[id].door;
-      room = null;
+      room = null; words.hush();
       stand({ ...clearSpot({ x: x + Math.sin(yaw) * 1.5, z: z + Math.cos(yaw) * 1.5 }, (a, b) => world.inBounds(a, b) && !world.blocked(a, b, 0.4)), yaw: yaw + Math.PI / 2 }, world.heightAt(x, z), scene);
     },
     onFail(err) {

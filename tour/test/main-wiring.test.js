@@ -321,3 +321,7 @@ test("the keypad's buttons aren't taken for the tour's own keys", () => {
 test("K hides the tour's own panels only in the tour", () => {
   assert.match(read('hud-toggle.js'), /KeyK' && !e\.repeat && !\['away', 'opening'\]\.some\(\(c\) => doc\.body\.classList\.contains\(c\)\)/);
 });
+test("Tokyo: what was said in one place isn't still up in the next", () => {
+  const index = read('tokyo/index.js');
+  for (const f of ['onIn', 'onOut']) assert.match(index.match(new RegExp(`${f}\\([^)]*\\) \\{[\\s\\S]*?\\n?    \\},`))[0], /words\.hush\(\)/, f);
+});

@@ -21,7 +21,8 @@ export function makeWords(doc, onCode) {
       show();
     },
     update(dt) { if (left > 0 && (left -= dt) <= 0) say.classList.remove('on'); },
-    hide() { left = 0; say.classList.remove('on'); items.classList.remove('on'); words.closeKeypad(); },
+    hush() { left = 0; say.classList.remove('on'); },
+    hide() { words.hush(); items.classList.remove('on'); words.closeKeypad(); },
   };
   pad.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { words.press(b.dataset.key); b.blur(); } });   // (or Space would press it again)
   return words;
