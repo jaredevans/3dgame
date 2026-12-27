@@ -390,7 +390,7 @@ test('main.js: ?fresh is seen to before anything asks whether you have been to T
 });
 
 // ---- the geisha's screens in Tokyo (tokyo/guide.js, screens.js) ----
-test("Tokyo: her screens stay lit in the dark and in the fog, are waited for only so long, and are plain if her picture won't load", () => {
+test("Tokyo: her screens stay lit in the dark and in the fog, are waited for only so long, and the world goes on without her picture", () => {
   const screens = read('tokyo/screens.js'), index = read('tokyo/index.js');
   assert.match(screens, /userData\.alwaysLit = true/); assert.match(screens, /fog: false/);
   assert.match(index, /withTimeout\(geishaSheet\(\), \w+, [^)]*\)\.catch\(/);
@@ -398,21 +398,19 @@ test("Tokyo: her screens stay lit in the dark and in the fog, are waited for onl
   assert.match(index, /if \(it\.id === 'garage'\) story\.do\('seen'\)/);
 });
 
-// ---- the dark in Tokyo (tokyo/dark.js) ----
-test('Tokyo: the dark keeps off while you are led, in a room, at a door or still arriving; and it is your own steps that are measured', () => {
-  const index = read('tokyo/index.js');
-  assert.match(index, /safe: !!\(ending \|\| room \|\| visits\.busy \|\| onRoof\)/);
-  assert.match(index, /if \(arrived\.done && holds\(\)\) gloom\.begin\(\)/);
-  assert.match(index, /ghosts\.update\(player\.state, dt, arrived\.sky/);   // (seen by the arrival's sky, not the dark's)
+// ---- the unease in Tokyo (tokyo/unease.js: its own tests say what it does) ----
+test('Tokyo: the unease is told how things stand every frame, in the street and in a room, once you have moved', () => {
+  const index = read('tokyo/index.js'), frame = index.match(/    frame\(dt, input\) \{[\s\S]*?\n    \},/)[0];
+  assert.match(frame, /unease\.frame\(dt, \{ led: !!ending, room: !!room, busy: visits\.busy, away: aboard \|\| onRoof, cut: !!shot, held: holds\(\), arrived: arrived\.done, sky: arrived\.sky, eye \}\)/);
+  assert.match(frame, /player\.update\(dt, input, room\.world\);\s*stir\(\);[\s\S]*return;[\s\S]*player\.update\([\s\S]*\bstir\(\);\s*light\(\); draw\(\);/);
 });
-test('Tokyo: ghosts gather at a door only while you are in the room and the dark is on; the step too many is seen as well as heard', () => {
-  const index = read('tokyo/index.js');
-  assert.match(index.match(/onOut\(id\) \{[\s\S]*?\n    \},/)[0], /stir\(\);[^\n]*\n\s*if \(gloom\.on && !ending\) ghosts\.gather\(/);   // (the first thing found is found in a room)
-  assert.match(index, /const print = gloom\.on && !ending && !onRoof \? steps\(dt, player\.state\) : null;\s*if \(print\) \{ prints\.lay\(print\); stepSound\(\); \}/);
-});
-test('Tokyo: the dark and the doors each have their own part of the veil', () => {
-  const index = read('tokyo/index.js');
-  assert.match(index, /const veils = veilOf\(veil\), blacken = veils\(\)/);
+test('Tokyo: coming in, all is as it first was; caught, you are put there; the lights and the flight are the unease\'s', () => {
+  const index = read('tokyo/index.js'), enter = index.match(/    enter\(at = 0\) \{[\s\S]*?\n    \},/)[0], woken = index.match(/  function wakeUp\(\) \{[\s\S]*?\n  \}/)[0];
+  for (const it of ['ending = led = shot = null', 'unease.enter()', 'android.reset()', 'garage.userData.open(0)', 'home.userData.light(0)', 'home.userData.fit(false)']) assert.ok(enter.includes(it), it);
+  assert.match(woken, /player\.enter\(x, z, yaw, world\.heightAt\(x, z\), pitch\); settle\(\);/);
+  assert.match(index, /makeUnease\(\{ player, ghosts, prints, sound: stepSound, blacken: veils\(\), wakeUp, free, start: TOKYO\.arrive \}\)/);
+  assert.match(index, /unease\.light\(arrived\.radius\);\s*glow\.radius = now\.radius; glow\.centre\.x = now\.x; glow\.centre\.z = now\.z;/);
+  assert.match(index, /fly: unease\.fly/);
   assert.match(index, /veil: veils\(\)/);
-  assert.equal((index.match(/blacken\(gloom\.blind\)/g) ?? []).length, 2);   // (outside, and in a room you reached as it closed)
+  assert.match(index.match(/onOut\(id\) \{[\s\S]*?\n    \},/)[0], /unease\.out\(at, yaw, !!ending\)/);
 });

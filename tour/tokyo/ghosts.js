@@ -66,7 +66,8 @@ export function ring(at, yaw, free) {
 }
 
 // the kit's people made ghosts: those nearest to `places` [{ x, z }], the rest taken away. animate: Polyfork's clips.mjs, which puts each
-// into a walk and stops it there (without it they'd stand with their arms out) -> { list, update(p, dt, sky, free, eye), gather(at, yaw, free) }
+// into a walk and stops it there (without it they'd stand with their arms out) -> { list, update(p, dt, sky, free, eye), gather(at, yaw, free), forget(): none has met you; reset(): and each is where it
+// first stood }
 export async function makeGhosts(THREE, people, places, animate) {
   const all = people.map((x) => x.object), keep = new Set(spread(all.map((o) => o.position), places, HOW_MANY));
   const list = [];
@@ -75,10 +76,12 @@ export async function makeGhosts(THREE, people, places, animate) {
     const anim = await animate(object, { clips: ['Walk'] }).catch(() => null);
     anim?.play('Walk', { fade: 0 });
     anim?.update(0.15 + ((i * 0.37) % 1));   // each stopped at a moment of its own
-    list.push({ object, anim, solid: SOLID, materials: ghostly(THREE, object), state: {}, seen: null });
+    list.push({ object, anim, solid: SOLID, materials: ghostly(THREE, object), state: {}, seen: null, first: { x: object.position.x, z: object.position.z, yaw: object.rotation.y } });
   }));
+  const forget = () => { for (const g of list) { g.state = {}; g.after = false; } };
   return {
-    list,
+    list, forget,
+    reset() { forget(); for (const { object: { position, rotation }, first } of list) { position.x = first.x; position.z = first.z; rotation.y = first.yaw; } },
     // a frame, you being at p, and the sky's light `sky` (0..1: in the black before it comes, they can't be seen) -> how far
     // into one you are, 0..1. dt: s since the last; free: follow's; eye: inView's
     update(p, dt = 0, sky = 1, free = undefined, eye = null) {

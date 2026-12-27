@@ -2,6 +2,7 @@
 // next. Where they are, where she leads, which of her five angles (life/geisha.js ANGLES) looks that way, and how she moves.
 // Pure: screens.js draws her.
 import { ROOMS, LOCKERS } from './rooms.js';
+import { lidsOf, geishaFrame } from '../life/geisha.js';
 
 const Q = Math.PI / 2;
 // the lower ones, on posts by the ways you walk, W x H m, their middles at EYE
@@ -134,4 +135,11 @@ export function makeGuide(random = Math.random) {
       glitch: slip > 10.7 ? { y: Math.floor((s * 37) % 90), h: 9, dx: Math.floor(s * 12) % 2 ? 5 : -4 } : null,
     };
   };
+}
+
+// what draws her: (data: a screen's pixels, pose) -> whether it did. sheet: her angles (life/future.js geishaSheet), or null: she's never drawn
+export function painter(sheet) {
+  if (!sheet) return () => false;
+  const lids = lidsOf(sheet);
+  return (data, pose) => { geishaFrame(sheet, lids, data, pose); return true; };
 }

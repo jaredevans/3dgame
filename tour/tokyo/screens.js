@@ -1,8 +1,8 @@
 // The geisha's screens in the other Tokyo, drawn (guide.js says where they are and how she is): each its own small picture,
 // a block a pixel, as a wall of LEDs. They stay lit in the dark, and are seen through it: there's always one to walk to.
 import * as THREE from 'three';
-import { VIEW, lidsOf, geishaFrame } from '../life/geisha.js';
-import { SCREENS, ROOM_SCREENS, makeGuide } from './guide.js';
+import { VIEW } from '../life/geisha.js';
+import { SCREENS, ROOM_SCREENS, makeGuide, painter } from './guide.js';
 
 const FPS = 12, IDLE = 2.5, SIGHT = 70;   // pictures a s near you, and further off; m: past this she isn't drawn afresh
 const VERT = `varying vec2 vAt;
@@ -23,7 +23,7 @@ void main() {
 // sheet: her angles (life/future.js geishaSheet), or null: then the screens are dark. ways: guide.js makeWays
 // -> { group: the street's; inRoom(id): a room's own; light(k): how far they've come on; update(dt, you, story, room) }
 export function makeScreens(sheet, ways) {
-  const lids = sheet && lidsOf(sheet), group = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: '#15181e', roughness: 0.6, metalness: 0.4 }), light = { value: 1 };
+  const draw = painter(sheet), group = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: '#15181e', roughness: 0.6, metalness: 0.4 }), light = { value: 1 };
   group.name = "the geisha's screens";
   const build = (s, i) => {
     const g = new THREE.Group(), data = new Uint8Array(VIEW.w * VIEW.h * 4), map = new THREE.DataTexture(data, VIEW.w, VIEW.h);
@@ -43,9 +43,7 @@ export function makeScreens(sheet, ways) {
     return it;
   };
   function paint(it, side, near, view) {
-    if (!sheet) return;
-    geishaFrame(sheet, lids, it.map.image.data, it.pose(it.t, { near: !!near, gaze: side, view }));
-    it.map.needsUpdate = true;
+    if (draw(it.map.image.data, it.pose(it.t, { near: !!near, gaze: side, view }))) it.map.needsUpdate = true;
   }
   const street = SCREENS.map(build), rooms = Object.fromEntries(Object.entries(ROOM_SCREENS).map(([id, s]) => [id, build(s, null)]));
   for (const it of street) group.add(it.g);

@@ -19,7 +19,8 @@ export function veilOf(show) {
   };
 }
 
-// step(dt, { moved: m you went, safe: it can't close now, held: how many items you've found }) -> 'caught', once, when all's black; then
+// step(dt, { moved: m you went, safe: it can't close now, held: how many items you've found,
+// hold: it gets no clearer (you're going in at a door, and that's to go black) }) -> 'caught', once, when all's black; then
 // wake(). radius: the circle's; k: that, 0..1; sky, level: how much of the sky's colour is left, and of the light it gives;
 // blind: how black the view is, 0..1
 export function makeDark() {
@@ -31,14 +32,14 @@ export function makeDark() {
     get level() { return 1 - smooth(sunk) * (0.86 - 0.46 * k); },
     begin() { if (!on) { on = true; wait = DARK.wait; } },
     wake() { k = 1; wait = DARK.wait; caught = false; speed = 0; },
-    step(dt, { moved, safe, held }) {
+    step(dt, { moved, safe, held, hold = false }) {
       if (!on || caught) return null;
       speed += (moved / Math.max(dt, 1e-3) - speed) * (1 - Math.exp(-dt * 8));
       const go = speed > MOVING;
       if (safe) wait = DARK.wait; else { sunk = clamp01(sunk + dt / DARK.sink); wait = Math.max(0, wait - dt); }
       if (safe || go) k = clamp01(k + dt / DARK.open);
       else if (!wait && sunk === 1) k = clamp01(k - dt / DARK.close[Math.min(DARK.close.length, Math.max(1, held)) - 1]);
-      blind = clamp01(blind + (k > 0 ? -dt / DARK.wake : dt / DARK.black));
+      blind = clamp01(blind + (k > 0 ? (hold ? 0 : -dt / DARK.wake) : dt / DARK.black));
       if (blind < 1) return null;
       caught = true;
       return 'caught';

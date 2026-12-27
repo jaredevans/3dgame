@@ -77,15 +77,16 @@ test("the clocks' second hands twitch where they are, under three times a second
   assert.ok(most < 0.2);
 });
 test('lifting off, the lights come on again outwards from what you had, all of them before the dark follows; no jump', () => {
-  let last = null;
+  let last = null, end = 0;
   for (let t = 0; t < 12; t += DT) {
+    end = t;
     const p = liftAt(t, 30, 0);
     if (last) { const by = Math.abs(p.radius - last.radius); assert.ok(p.x === last.x ? by < 2.5 : Math.min(p.radius, last.radius) > 145, `at ${t.toFixed(2)}`); assert.ok(Math.abs(p.sky - last.sky) < 0.02); }
     last = p;
   }
   const first = liftAt(0, 30, 0);
   assert.deepEqual([first.radius, first.sky, first.x, first.z], [30, 0, PARK.x, PARK.z]);
-  assert.deepEqual([last.radius, last.x, last.z], [flightAt(12 - DT + 1e-9).radius, TOWER.x, TOWER.z].map((v, i) => (i ? v : last.radius)));
+  assert.deepEqual([last.radius, last.x, last.z], [flightAt(end).radius, TOWER.x, TOWER.z]);
   assert.ok(Math.abs(liftAt(20, 30, 0).radius - flightAt(20).radius) < 1e-9);
 });
 test('going black by the dark and by a door at once, it is as black as the blacker of them; one going never lightens the other', () => {
