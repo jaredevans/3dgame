@@ -69,32 +69,42 @@ export const backAt = ({ x, z, yaw }) => ({ x: x + Math.sin(yaw) * 1.2, z: z + M
 // The trip through it and back: a black veil closes, the other world is loaded behind it (once: kept for the next trip,
 // unless it failed or never answered), and it opens there; the same coming home, with nothing to load.
 //   phase: 'home' -> 'closing' -> 'loading' -> 'away' -> 'returning' -> 'home'
-// load() -> a promise of the world; veil(k): how far closed it is, 0..1; onAway(world), onHome(), onFail(err): called with
-// it closed. patience: s to wait for a load
+// load(job) -> a promise of the world; veil(k): how far closed it is, 0..1; onAway(world), onHome(), onFail(err): called with
+// it closed. patience: s to wait with nothing coming in before giving up (err.stalled). The load says how it's doing:
+// job.alive() as each piece comes in; job.building() once it begins to build, before which it must look at job.off (given
+// up on: stop there). Given up on while it builds, it's let finish, and kept for the next try: there's never a second world
 const VEIL = 0.6;   // s to close, or open
 export function makeTrip({ load, veil, onAway, onHome, onFail, patience = 45 }) {
-  let phase = 'home', shut = 0, loading = null, got = null, waited = 0;
+  let phase = 'home', shut = 0, loading = null, got = null, waited = 0;   // loading: the job of the load under way, or done
   const move = (to, dt) => {
     const next = to > shut ? Math.min(to, shut + dt / VEIL) : Math.max(to, shut - dt / VEIL);
     if (next !== shut) { shut = next; veil(shut); }
     return shut === to;
   };
-  const fail = (err) => { loading = got = null; phase = 'home'; onFail(err); };
+  const drop = () => { loading = got = null; };
+  const fail = (err) => { phase = 'home'; onFail(err); };
   const ask = () => {
-    const mine = loading = load();
-    mine.then((world) => { if (loading === mine) got = { world }; }, (err) => { if (loading === mine) got = { err }; });
+    const mine = loading = { off: false, built: false, alive() { waited = 0; }, building() { mine.built = true; } };
+    load(mine).then((world) => { if (loading === mine) got = { world }; }, (err) => {
+      if (loading !== mine) return;
+      if (phase === 'home') drop(); else got = { err };   // (home: given up on already, and nobody's waiting)
+    });
+  };
+  const giveUp = () => {
+    if (!loading.built) { loading.off = true; drop(); }
+    fail(Object.assign(new Error('nothing more came in'), { stalled: true }));
   };
   return {
     get phase() { return phase; },
-    start() { if (phase !== 'home') return false; phase = 'closing'; waited = 0; return true; },
+    start() { if (phase !== 'home') return false; phase = 'closing'; return true; },
     leave() { if (phase !== 'away') return false; phase = 'returning'; return true; },
     step(dt) {
-      if (phase === 'closing') { if (move(1, dt)) { phase = 'loading'; if (!loading) ask(); } }
+      if (phase === 'closing') { if (move(1, dt)) { phase = 'loading'; waited = 0; if (!loading) ask(); } }
       else if (phase === 'loading') {
         waited += dt;
-        if (got?.err) fail(got.err);
+        if (got?.err) { const { err } = got; drop(); fail(err); }
         else if (got) { phase = 'away'; onAway(got.world); }
-        else if (waited > patience) fail(new Error('it never answered'));
+        else if (waited > patience) giveUp();
       } else if (phase === 'returning') { if (move(1, dt)) { phase = 'home'; onHome(); } }
       else move(0, dt);
     },

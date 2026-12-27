@@ -281,3 +281,9 @@ test("while Tokyo loads, the black says so: the page isn't stuck", () => {
   assert.match(html, /<div id="veil"><p>The door is opening…<\/p><\/div>/);
   assert.match(html, /body\.opening #veil p \{/);
 });
+
+test("Tokyo: a load given up on builds nothing, and a stalled one's imports are forgotten", () => {
+  const index = readFileSync(new URL('../tokyo/index.js', import.meta.url), 'utf8');
+  assert.match(index, /await fetchPlace\(def, \{ onProgress: job\.alive \}\);\n\s*if \(job\.off\) throw[^\n]*\n\s*job\.building\(\);/);
+  assert.match(src, /onFail\(err\) \{\n\s*if \(err\.stalled\) forgetPending\(\);/);
+});

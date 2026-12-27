@@ -1007,7 +1007,7 @@ async function boot() {
   }
   const doorSpot = () => { const [x, z] = places.city.toWorld(DOOR.x, DOOR.z); return { x, z, yaw: PLACES.city.rot + DOOR.yaw }; };
   const trip = makeTrip({
-    load: () => import('./tokyo/index.js').then((m) => m.makeTokyo({ renderer, dom: renderer.domElement })),
+    load: (job) => import('./tokyo/index.js').then((m) => m.makeTokyo({ renderer, dom: renderer.domElement, job })),
     veil: (k) => { $('veil').style.opacity = k; },
     onAway(world) {
       tokyo = world;
@@ -1031,6 +1031,7 @@ async function boot() {
       hideSound(document.hidden);
     },
     onFail(err) {
+      if (err.stalled) forgetPending();   // (so that the next try asks for them afresh)
       console.error(err);
       $('toast').textContent = "The door won't open"; toastLeft = 3;
     },

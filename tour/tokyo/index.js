@@ -23,11 +23,14 @@ const HOME = { x: TOKYO.arrive.x, z: TOKYO.arrive.z + 10, reach: 1.6 };   // the
 // clocks on posts round the crossing: where, and which way they look
 const POSTS = [[-6.5, 14, Math.PI * 0.75], [15.5, 13.5, -Math.PI * 0.75], [12.8, -3.6, -Math.PI / 4], [-1.5, -20, Math.PI / 4]];
 
-export async function makeTokyo({ renderer, dom }) {
+// job: the trip's, for this load (door.js makeTrip)
+export async function makeTokyo({ renderer, dom, job }) {
   if (!ACCOUNT_CDN) throw new Error('Tokyo is built from the account CDN: no link in tour/local.js');
   const def = { ...TOKYO, cdn: ACCOUNT_CDN };
-  await fetchPlace(def);
-  const place = await buildPlace(def), world = walkable(place);
+  await fetchPlace(def, { onProgress: job.alive });
+  if (job.off) throw new Error('given up on');
+  job.building();
+  const place = await buildPlace(def, { onProgress: job.alive }), world = walkable(place);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, innerWidth / Math.max(1, innerHeight), 0.05, 1200);
   scene.background = new THREE.Color(); scene.fog = new THREE.Fog(BLACK, 60, 240);
   scene.add(place.group);
@@ -62,6 +65,11 @@ export async function makeTokyo({ renderer, dom }) {
     g.add(pole, front, back);
     g.position.set(x, 0.05, z); g.rotation.y = yaw;
     look.shadows(g); scene.add(g); glow.add(g);
+  }
+  for (const d of TOKYO.dials) {
+    const face = makeClock(THREE, d.r);
+    face.position.set(d.x, d.y, d.z); face.rotation.y = d.yaw;
+    scene.add(face); glow.add(face);
   }
   const home = buildDoor(THREE);
   home.position.set(HOME.x, 0.05, HOME.z); home.rotation.y = Math.PI;

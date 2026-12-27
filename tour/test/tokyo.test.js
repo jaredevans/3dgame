@@ -249,3 +249,44 @@ test("it doesn't walk into a wall", () => {
   after(s, g, () => ({ x: 0, z: -9 }), 4, (x, z) => z > -0.5);
   assert.ok(g.z > -0.5);
 });
+
+// ---- a slow or stalled load ----
+test('a slow load is waited for as long as something still comes in', async () => {
+  let job, done; const { t, log, run } = trip((j) => { job = j; return new Promise((r) => { done = r; }); });
+  t.start(); await run(1);
+  for (let k = 0; k < 5; k++) { await run(30); job.alive(); }
+  assert.equal(t.phase, 'loading');
+  done({}); await run(1);
+  assert.deepEqual(log, ['away']);
+});
+test("given up on before it's built, it's told so, and must build nothing; the next try is a load of its own", async () => {
+  const jobs = []; const { t, log, run } = trip((j) => { jobs.push(j); return new Promise(() => {}); });
+  t.start(); await run(50);
+  assert.equal(jobs[0].off, true);
+  t.start(); await run(1);
+  assert.deepEqual([jobs.length, jobs[1].off, log], [2, false, ['fail']]);
+});
+test('given up on while being built, it is kept: one world, there for the next try', async () => {
+  let loads = 0, done; const { t, log, run } = trip((j) => { loads++; j.building(); return new Promise((r) => { done = r; }); });
+  t.start(); await run(50); assert.equal(t.phase, 'home');
+  done({}); await settle();
+  t.start(); await run(1);
+  assert.deepEqual([loads, t.phase, log], [1, 'away', ['fail', 'away']]);
+});
+test('kept, but it failed in the end: the next try starts afresh', async () => {
+  let loads = 0, fail; const { t, run } = trip((j) => { j.building(); return ++loads === 1 ? new Promise((_, r) => { fail = r; }) : Promise.resolve({}); });
+  t.start(); await run(50); fail(new Error('late')); await settle();
+  t.start(); await run(1);
+  assert.deepEqual([loads, t.phase], [2, 'away']);
+});
+
+// ---- the kit's own clocks (its clock tower's four faces, the station's departure board) ----
+test("each of the kit's own clocks has a face of ours laid over it, looking out", () => {
+  const { dials } = TOKYO, tower = dials.filter((d) => d.y > 15), mid = { x: -36.586, z: -8.586 };
+  assert.deepEqual([dials.length, tower.length], [5, 4]);
+  for (const d of tower) {
+    const out = (d.x - mid.x) * Math.sin(d.yaw) + (d.z - mid.z) * Math.cos(d.yaw);
+    assert.ok(out > 1.3 && out < 1.5 && d.r >= 0.66, `${out}`);
+  }
+  assert.equal(new Set(tower.map((d) => d.yaw)).size, 4);
+});

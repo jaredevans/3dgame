@@ -12,9 +12,14 @@ export const TOKYO = {
   passable: PEOPLE,
   // the glass tower with a flat roof, not the kit's stepped one: there's to be room on it
   rows: { 'glass-office-tower': { crown: 'flat' } },
-  // where you come in: the middle of the crossing, facing the glass tower
-  // where you come in and the way you face, looking up (pitch, rad) past yourself at the skyline; the view comes down as you move
+  // where you come in: the middle of the crossing, facing the glass tower and looking up (pitch, rad) past yourself at the skyline; the view comes down as you move
   arrive: { x: 4, z: 12, yaw: Math.PI, pitch: 0.42 },
+  // the kit's own clocks, each to have a face of ours laid over it (clocks.js): its clock tower's four, and the one on the
+  // station's departure board. yaw: the way it looks out; r: m
+  dials: [
+    ...[1, 3, 5, 7].map((k) => ({ x: -36.586 + Math.sin((k * Math.PI) / 4) * 1.4, y: 19.87, z: -8.586 + Math.cos((k * Math.PI) / 4) * 1.4, yaw: (k * Math.PI) / 4, r: 0.68 })),
+    { x: -26.57, y: 11.437, z: 16.99, yaw: Math.PI / 2, r: 0.28 },
+  ],
   // the blue light: at the front corner of the glass tower's roof (further back, the roof's edge hides it from the
   // street), and how far over it (m)
   beacon: { x: -5.5, z: -45.5, over: 4 },
