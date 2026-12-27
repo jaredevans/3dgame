@@ -110,3 +110,8 @@ test('and with it, she is', () => {
   const w = SPRITE.w * SPRITE.views, sheet = new Uint8ClampedArray(w * SPRITE.h * 4).fill(200), data = new Uint8Array(VIEW.w * VIEW.h * 4);
   assert.equal(painter(sheet)(data, makeGuide(() => 0.5)(0, { near: false, gaze: 0, view: null })), true); assert.ok(data.filter((v) => v === 200).length > 1000);
 });
+test('the first thing found, in a room: they are at its door as you come out, that first time too', async () => {
+  const w = await world(); w.run(5, { held: 0 }); w.run(1, { room: true, held: 0 }); w.run(1, { room: true });
+  w.unease.out({ x: 0, z: 0 }, 0, false);
+  assert.equal(w.ghosts.list.filter((g) => Math.hypot(g.object.position.x, g.object.position.z) < 1.5).length, 7);
+});
