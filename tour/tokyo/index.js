@@ -73,6 +73,7 @@ export async function makeTokyo({ renderer, dom }) {
   const lamp = new THREE.PointLight('#aebcff', 5, 4.5, 1.8);
   scene.add(lamp);
 
+  const free = (x, z) => world.inBounds(x, z) && !world.blocked(x, z, 0.3);   // where a ghost may follow you
   let since = 0, time = 0, arrived = null, chill = 0;
   function light() {
     arrived = arrivalAt(since);
@@ -113,7 +114,7 @@ export async function makeTokyo({ renderer, dom }) {
       player.dissolve(gone);
       fx.update(time, u < 1 ? glowAt(1 - u) : 0, gone * player.height / fx.height, renderer.domElement.height);
       player.update(dt, u < 1 ? STILL : input, world);
-      chill = ghosts.update(player.state, arrived.sky);
+      chill = ghosts.update(player.state, dt, arrived.sky, free);
       light(); draw();
     },
     prompt: () => (nearHome() ? 'Temporary way home (E)' : ''),

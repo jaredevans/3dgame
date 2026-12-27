@@ -6,7 +6,7 @@ import { TOKYO, PEOPLE, layRows, walkable } from '../tokyo/place.js';
 import { litAt, patchGlow, makeGlow, ALL } from '../tokyo/glow.js';
 import { ARRIVAL, arrivalAt } from '../tokyo/arrival.js';
 import { clockAngles } from '../tokyo/clocks.js';
-import { thin, walkedThrough, nearestOf } from '../tokyo/ghosts.js';
+import { thin, walkedThrough, follow, nearestOf } from '../tokyo/ghosts.js';
 import { SIGN, atDoor, backAt, makeTrip } from '../tokyo/door.js';
 import { FOOT_VIEW, footCamera, tiltUp } from '../foot-view.js';
 import { PLACES } from '../world-data.js';
@@ -215,4 +215,37 @@ test('left to itself, a load is given up on in under a minute, not left black', 
   const { t, log, run } = trip(() => new Promise(() => {}));
   t.start(); await run(50);
   assert.deepEqual([t.phase, log], ['home', ['fail']]);
+});
+
+// ---- a ghost you've walked through follows you for 2 s (owner, 2026-12-27) ----
+const after = (state, g, move, s, free) => { let gone = 0; for (let k = 0; k < s * 60; k++) gone += follow(state, g, move(k / 60), 1 / 60, free); return gone; };
+test('walked through, it walks towards you for 2 s, then stands frozen again', () => {
+  const g = { x: 0, z: 0 }, s = {};
+  walkedThrough(s, g, { x: 0, z: 0.1 });
+  assert.equal(follow(s, g, { x: 0, z: -5 }, 1 / 60), 0, 'not before you are out of it');
+  walkedThrough(s, g, { x: 0, z: -0.8 });
+  const away = (t) => ({ x: 0, z: -0.95 - 1.4 * t }), gone = after(s, g, away, 2.1);
+  assert.ok(gone > 1.8 && gone < 2.3, `${gone}`);
+  assert.ok(Math.abs(g.z + gone) < 1e-6 && g.x === 0, 'towards you');
+  assert.equal(after(s, g, away, 3), 0, 'frozen');
+});
+test('walk through it again, and it follows again', () => {
+  const g = { x: 0, z: 0 }, s = {};
+  for (let n = 0; n < 2; n++) {
+    walkedThrough(s, g, g); walkedThrough(s, g, { x: g.x, z: g.z - 0.8 });
+    assert.ok(after(s, g, () => ({ x: g.x, z: -30 }), 4) > 1.8);
+  }
+});
+test("it never walks into you: stand still and it waits, close behind, for you to go on", () => {
+  const g = { x: 0, z: 0 }, s = {};
+  walkedThrough(s, g, g); walkedThrough(s, g, { x: 0, z: -0.8 });
+  after(s, g, () => ({ x: 0, z: -1.5 }), 10);
+  assert.ok(Math.abs(g.z + 0.6) < 0.02, `${g.z}`);
+  assert.ok(after(s, g, () => ({ x: 0, z: -30 }), 5) > 1, 'then on again');
+});
+test("it doesn't walk into a wall", () => {
+  const g = { x: 0, z: 0 }, s = {};
+  walkedThrough(s, g, g); walkedThrough(s, g, { x: 0, z: -0.8 });
+  after(s, g, () => ({ x: 0, z: -9 }), 4, (x, z) => z > -0.5);
+  assert.ok(g.z > -0.5);
 });
