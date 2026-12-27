@@ -10,7 +10,11 @@ export const TOKYO = {
   id: 'tokyo', name: 'Tokyo', kit: 'contemporary-tokyo-downtown-da1b75',
   centre: { x: 0, z: 0 }, y: 0, rot: 0, size: [128, 144],
   build: { keep: PEOPLE },
-  passable: PEOPLE,
+  // (and the footbridge over the avenue, whose outline is the whole of it: only what stands on the ground is in your way,
+  // its posts and its stairs, as measured from its model)
+  passable: [...PEOPLE, 'pedestrian-footbridge'],
+  bridge: [[-2, -1, -33.25, -32.25], [9, 10, -33.25, -32.25], [-3.5, -2.5, -27.25, -26.25], [10.5, 11.5, -27.25, -26.25],
+    [-4, -1.75, -25.5, -21.75], [9.75, 12, -25.5, -21.75]].map(([x0, x1, z0, z1]) => ({ x0, x1, z0, z1 })),
   // the glass tower with a flat roof, not the kit's stepped one: there's to be room on it
   rows: { 'glass-office-tower': { crown: 'flat' } },
   clear: SITE,   // (the garage's)
@@ -39,7 +43,11 @@ export const layRows = (layout, rows) => (rows
 const PAVED = 0.05;
 const inRect = ({ x0, x1, z0, z1 }, x, z, r) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r;
 export const walkable = (place) => ({
-  blocked: (x, z, r) => (inRect(TOKYO.garage, x, z, r) ? 'garage' : place.blocked(x, z, r)),
+  blocked(x, z, r) {
+    if (inRect(TOKYO.garage, x, z, r)) return 'garage';
+    if (TOKYO.bridge.some((b) => inRect(b, x, z, r))) return 'pedestrian-footbridge';
+    return place.blocked(x, z, r);
+  },
   inBounds: (x, z) => !!place.kitPlace.surfaceAt(x, z),
   heightAt: () => PAVED,
 });

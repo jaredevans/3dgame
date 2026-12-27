@@ -80,3 +80,9 @@ test('nobody walks through the garage: all of it is solid from the street, and y
   assert.equal(w.blocked(d.x + Math.sin(d.yaw) * 1.2, d.z + Math.cos(d.yaw) * 1.2, 0.35), null);
   assert.equal(w.blocked(g.x0 - 0.6, 20, 0.35), null);
 });
+test('the footbridge on the way to the lab is walked under: only its posts and its stairs are in your way', () => {
+  assert.ok(TOKYO.passable.includes('pedestrian-footbridge'));   // (the kit's own outline of it closes the whole road)
+  const w = walkable({ kitPlace: { surfaceAt: () => 'tile' }, blocked: () => null });
+  for (let x = -1; x <= 9; x += 0.5) for (let z = -36; z <= -20; z += 0.5) if (x > -0.6 && x < 8.6) assert.equal(w.blocked(x, z, 0.35), null, `${x},${z}`);
+  for (const [x, z] of [[-1.5, -32.7], [9.5, -32.7], [-3, -26.7], [11, -26.7], [-3, -24], [11, -23]]) assert.equal(w.blocked(x, z, 0.35), 'pedestrian-footbridge', `${x},${z}`);
+});
