@@ -421,3 +421,7 @@ test('Tokyo: coming in, all is as it first was; caught, you are put there; the l
   assert.match(index, /veil: veils\(\)/);
   assert.match(index.match(/onOut\(id\) \{[\s\S]*?\n    \},/)[0], /unease\.out\(at, yaw, !!ending\)/);
 });
+test("Tokyo: a door's solid part is gone while it's looked at from inside its wall", () => {
+  assert.match(read('tokyo/joinery.js').match(/export function entrance[\s\S]*?\n\}/)[0], /g\.userData\.solid = solid;/);
+  assert.match(read('tokyo/index.js'), /function draw\(\) \{[\s\S]*?ways\.forEach\(\(e, i\) => \{ e\.userData\.solid\.visible = before\(doors\[i\], camera\.position\); \}\);[\s\S]*?renderer\.render\(scene, camera\);\n  \}/);
+});

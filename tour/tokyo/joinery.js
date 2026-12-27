@@ -46,17 +46,19 @@ export function shutter(THREE, w, h) {
 // read as you come along the street. Its foot at the origin against the wall, looking out along +z
 export function entrance(THREE, name) {
   const g = new THREE.Group(), dark = new THREE.MeshStandardMaterial({ color: '#15181d', roughness: 0.6 }), lit = new THREE.MeshStandardMaterial({ color: '#000000', emissive: '#ffe2a8' });
-  const box = (w, h, d, x, y, z, m = dark) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); };
-  box(2.3, 3.1, 0.12, 0, 1.55, 0.06);                                                                // behind it all
+  const box = (w, h, d, x, y, z, m = dark, on = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); on.add(b); };
+  const solid = new THREE.Group();   // what fills the way in: gone while it's looked at from inside the wall (index.js), as the kit's walls are
+  g.add(solid); g.userData.solid = solid;
+  box(2.3, 3.1, 0.12, 0, 1.55, 0.06, dark, solid);                                                   // behind it all
   box(0.22, 3.1, 0.62, -1.15, 1.55, 0.31); box(0.22, 3.1, 0.62, 1.15, 1.55, 0.31); box(2.52, 0.16, 0.7, 0, 3.1, 0.35);
   const door = plainDoor(THREE, '#c23a28', 0.75);
   door.position.z = 0.13;
-  g.add(door);
+  solid.add(door);
   box(1.5, 0.05, 0.12, 0, 2.99, 0.42, lit);
   const ink = { ground: '#b3221a', ink: '#fff6e2', glow: 1 };
   const over = writeBoard(THREE, 1.9, 0.42, { ...ink, size: 0.26, lines: [name] });
   over.position.set(0, 2.58, 0.15);
-  g.add(over);
+  solid.add(over);
   // the sign on the wall beside it, a letter to a line, read from both ways along the street
   const H = 0.36 * name.length + 0.3;
   box(0.1, H + 0.1, 0.72, 1.5, 3.3 + H / 2, 0.5);

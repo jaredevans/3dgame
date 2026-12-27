@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inView, restless, spread, ring, bold, setsOff, follow, walkedThrough, approach, makeGhosts } from '../tokyo/ghosts.js';
 import { makeSteps, wetAt, DRY } from '../tokyo/steps.js';
-import { ROOMS } from '../tokyo/rooms.js';
+import { ROOMS, before } from '../tokyo/rooms.js';
 
 const rnd = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 // an eye at (0, 1.7, 0) looking along `yaw`, as wide as the camera's corners
@@ -67,6 +67,13 @@ test('a print shines as it is made, is plain to see for a good while, and dries 
   for (let t = 0; t < 20; t += 0.5) assert.ok(wetAt(t).opacity > 0.6 && wetAt(t).shine > 0.1, `${t}`);
   assert.equal(wetAt(DRY).opacity, 0);
   for (let t = 0; t < DRY; t += 0.05) { const a = wetAt(t), b = wetAt(t + 0.05); assert.ok(a.opacity >= b.opacity && a.opacity - b.opacity < 0.05 && a.shine - b.shine < 0.2); }
+});
+
+test('coming out with your back to the door you see the street, and who is in it: seen from behind its wall, a door is not there', () => {
+  for (const { door } of Object.values(ROOMS)) {
+    const at = (m, aside = 0) => ({ x: door.x + Math.sin(door.yaw) * m + Math.cos(door.yaw) * aside, z: door.z + Math.cos(door.yaw) * m - Math.sin(door.yaw) * aside });
+    assert.ok(before(door, at(0.3)) && before(door, at(9, 5)) && !before(door, at(-0.3)) && !before(door, at(-2.5, 1)));
+  }
 });
 
 // ---- the darker it is, the freer they are (owner, 2026-12-27) ----

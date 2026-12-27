@@ -179,3 +179,5 @@ export function streetThing(p) {
   if (LOCKED.some((d) => atDoor(p, d))) return { do: 'locked', locked: true, prompt: 'Try the door' };
   return null;
 }
+// whether p is on the street's side of a room's door
+export const before = ({ x, z, yaw }, p) => (p.x - x) * Math.sin(yaw) + (p.z - z) * Math.cos(yaw) > 0;

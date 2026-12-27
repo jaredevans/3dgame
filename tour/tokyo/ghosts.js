@@ -25,7 +25,7 @@ export function walkedThrough(state, g, p, long = FOLLOW) {
 }
 // what the dark lets them do (dark: how dark it is round you, 0..1). follow: s one walks after you, walked through; and by
 // themselves: how many at once, from how many m off, for about how many s, after about how many s of standing
-export const bold = (dark) => ({ follow: FOLLOW + 10 * dark, many: dark > 0 ? Math.round(2 + 12 * dark) : 0, reach: dark > 0 ? 12 + 20 * dark : 0, walk: 3 + 9 * dark, rest: 12 - 10.5 * dark });
+export const bold = (dark) => ({ follow: FOLLOW + 10 * dark, many: dark > 0 ? Math.round(2 + 12 * dark) : 0, reach: dark > 0 ? 12 + 20 * dark : 0, walk: 3 + 9 * dark, rest: 8 - 7 * dark });
 // whether one standing d m from you sets off after you now. state.guard: it's at a door you came out of, and waits till you've gone
 export function setsOff(state, dt, { many, reach, walk, rest }, d, random = Math.random) {
   if (d > LEFT) state.guard = false;

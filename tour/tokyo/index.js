@@ -16,7 +16,7 @@ import { makeClock } from './clocks.js';
 import { makeGhosts } from './ghosts.js';
 import { buildDoor } from './door.js';
 import { withTimeout } from '../hd-switch.js';
-import { ROOMS, LOCKER, thingNear, streetThing } from './rooms.js';
+import { ROOMS, LOCKER, thingNear, streetThing, before } from './rooms.js';
 import { buildRoom } from './room.js';
 import { garageFront, entrance, locker7, portal } from './joinery.js';
 import { makeVisits, clearSpot } from './visits.js';
@@ -105,7 +105,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
   look.shadows(home); scene.add(home);
   const garage = garageFront(THREE, TOKYO.garage, ROOMS.garage, 0.05), locker = locker7(THREE);
   locker.position.set(LOCKER.x, LOCKER.y, LOCKER.z);
-  const ways = Object.values(ROOMS).map(({ door, sign }) => {
+  const doors = Object.values(ROOMS).map((r) => r.door), ways = Object.values(ROOMS).map(({ door, sign }) => {
     const e = entrance(THREE, sign);
     e.position.set(door.x, 0.05, door.z); e.rotation.y = door.yaw;
     return e;
@@ -151,6 +151,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     const up = heli.craft.position, { x, y, z } = player.state;
     if (aboard) lamp.position.copy(camera.position).lerp(up, 0.45).setY(up.y + 5); else lamp.position.set(x, y + 2.6, z);
     lamp.distance = aboard ? 22 : 3.2 + 1.3 * arrived.dim; lamp.intensity = aboard ? 90 : 5 * (0.25 + 0.75 * Math.min(1, unease.gloom.k * 3));   // (enough to see the helicopter by)
+    ways.forEach((e, i) => { e.userData.solid.visible = before(doors[i], camera.position); });
     look.follow(aboard ? heli.craft : player.figure); look.update();
     renderer.render(scene, camera);
   }
