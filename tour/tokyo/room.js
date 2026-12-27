@@ -93,7 +93,7 @@ const DRESS = {
     const yes = add(writeBoard(THREE, 0.9, 0.5, { ground: '#0c0f12', ink: '#7dffb0', size: 0.2, glow: 0.9, lines: ['CARD ACCEPTED.', 'PILOT PRESENT.'] }), -W / 2 + 0.035, 1.6, -5.2, Math.PI / 2, false);
     const accept = (ok) => { yes.visible = ok; };
     accept(false);
-    return { open: door.userData.open, accept, story() { if (!company.busy) { door.userData.open(0); accept(false); } if (!company.heli.out) company.heli.rest(scene); } };
+    return { open: door.userData.open, accept, story() { if (!company.busy) { door.userData.open(0); accept(false); } if (!company.busy && !company.heli.out) company.heli.rest(scene); } };
   },
   lab({ add, scene, room, company }) {
     const { x, y, z, yaw } = room.list;

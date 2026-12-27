@@ -183,14 +183,16 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
   // the roof as you walk it: round the android too, where it lies
   const rooftop = { ...roofWorld, blocked: (x, z, r) => roofWorld.blocked(x, z, r) ?? (Math.hypot(x - android.figure.position.x, z - android.figure.position.z) < r + 0.3 ? 'the android' : null) };
   function begin(act) { words.closeKeypad(); company.busy = true; ending = play(acts, act); ending.next(); settle(); }
+  const over = () => { ending = led = shot = null; company.busy = false; settle(); };   // you're your own again, where you are
   function stepEnding(dt) {
     step = dt;
     try {
       const { done, value } = ending.next(dt);
       if (!done) return;
-      ending = led = shot = null; settle();
-      if (value !== 'roof') { company.busy = false; if (!room) android.reset(); }   // (it's to be found in the lab again)
-    } catch (err) { console.error(err); tokyo.enter(1e3); }
+      over();
+      company.busy = value === 'roof';
+      if (value !== 'roof' && !room) android.reset();   // (it's to be found in the lab again)
+    } catch (err) { console.error(err); if (room) { over(); android.reset(); } else tokyo.enter(1e3); }   // (in a room, you stay: its way out still works)
   }
   const thing = () => (ending || visits.busy ? null : onRoof ? (atPortal(player.state) ? { do: 'home', prompt: 'Go through' } : null) : room ? thingNear(room.room, player.state) : since > FIZZ ? streetThing(player.state) : null);
   function pressE() {

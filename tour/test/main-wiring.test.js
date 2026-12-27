@@ -350,11 +350,19 @@ test('Tokyo: there is no way home but by the roof, and only when its door is lit
   assert.match(index, /story\.do\('home'\);\s*return 'home';/);
   assert.match(index.match(/const thing = [\s\S]*?;\n/)[0], /ending \|\| visits\.busy \? null/);
 });
-test('Tokyo: while the android leads, no key of yours moves you, and an ending that breaks sets you down again', () => {
+test('Tokyo: while the android leads, no key of yours moves you, and an ending that breaks leaves you able to go on', () => {
   const index = read('tokyo/index.js');
   assert.match(index, /if \(ending \|\| visits\.busy\) input = led \? \{ \.\.\.STILL, at: led \} : STILL;/);
-  assert.match(index, /catch \(err\) \{ console\.error\(err\); tokyo\.enter\(1e3\); \}/);
+  // in a room you stay in it: taken out of it, its trip would go on, and no door would open again
+  assert.match(index, /catch \(err\) \{ console\.error\(err\); if \(room\) \{ over\(\); android\.reset\(\); \} else tokyo\.enter\(1e3\); \}/);
+  assert.match(index, /const over = \(\) => \{ ending = led = shot = null; company\.busy = false; settle\(\); \};/);
   assert.match(read('player.js'), /const next = at \? [^\n]*: stepWalker\(state, steer, dt, world\);/);
+});
+test('Tokyo: neither the android nor the helicopter is put back in its place while the ending is moving it', () => {
+  const room = read('tokyo/room.js');
+  assert.match(room, /if \(!company\.busy && !company\.heli\.out\) company\.heli\.rest\(scene\)/);
+  assert.match(room, /if \(!company\.busy\) company\.android\.rest\(/);
+  assert.equal(room.match(/\.rest\(/g).length, 2);
 });
 test('Tokyo: one android and one helicopter, moved between its places; without its clips the android glides', () => {
   assert.equal(read('tokyo/index.js').match(/makeCompany\(/g).length, 1);
