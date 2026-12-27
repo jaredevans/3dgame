@@ -276,7 +276,7 @@ test('main.js: what the City\'s door reads is there before any place is built', 
 });
 
 test("while Tokyo loads, the black says so: the page isn't stuck", () => {
-  assert.match(src, /trip\.step\(dt\);\n\s*document\.body\.classList\.toggle\('opening', trip\.phase === 'loading'\);/);
+  assert.match(src, /trip\.step\(dt\);\n\s*document\.body\.classList\.toggle\('opening', trip\.phase === 'loading'[^;]*\);/);
   const html = readFileSync(new URL('../../tour.html', import.meta.url), 'utf8');
   assert.match(html, /<div id="veil"><p>The door is opening…<\/p><\/div>/);
   assert.match(html, /body\.opening #veil p \{/);
@@ -285,5 +285,39 @@ test("while Tokyo loads, the black says so: the page isn't stuck", () => {
 test("Tokyo: a load given up on builds nothing, and a stalled one's imports are forgotten", () => {
   const index = readFileSync(new URL('../tokyo/index.js', import.meta.url), 'utf8');
   assert.match(index, /await fetchPlace\(def, \{ onProgress: job\.alive \}\);\n\s*if \(job\.off\) throw[^\n]*\n\s*job\.building\(\);/);
-  assert.match(src, /onFail\(err\) \{\n\s*if \(err\.stalled\) forgetPending\(\);/);
+  assert.match(src, /onFail\(err\) \{\n\s*if \(err\.stalled \|\| err\.timeout\) forgetPending\(\);/);
+});
+
+// ---- Tokyo's rooms (tokyo/visits.js, room.js) ----
+const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+test('main.js: there, the keys the keypad wants reach Tokyo, and E still goes home', () => {
+  const down = src.match(/if \(trip\.phase !== 'home'\) \{[\s\S]*?return;\n    \}/);
+  assert.ok(down);
+  assert.match(down[0], /trip\.phase === 'away' && tokyo\.key\(e\.code\) === 'home'/);
+});
+test('while a room loads the black says so too', () => {
+  assert.match(src, /toggle\('opening', trip\.phase === 'loading' \|\| \(away\(\) && tokyo\.opening\)\)/);
+});
+test('Tokyo: nothing that could hang is waited on for ever once it has begun to build, nor in its rooms', () => {
+  for (const f of ['tokyo/index.js', 'tokyo/room.js']) {
+    const s = read(f), after = s.slice(s.indexOf('job.building();'));
+    assert.ok(s.includes('job.building();'), f);
+    for (const m of after.matchAll(/await ([^;]*);/g)) assert.match(m[1], /^withTimeout\(|createAsset\(|buildRoom\(/, `${f}: await ${m[1].slice(0, 70)}`);
+  }
+  assert.match(src, /if \(err\.stalled \|\| err\.timeout\) forgetPending\(\);/);
+});
+test('Tokyo: a room that fails says so where it can be seen, and the one figure is moved, not made again', () => {
+  const index = read('tokyo/index.js');
+  assert.match(index, /onFail\(err\) \{[\s\S]*?words\.say\("It won't open\."\)/);
+  assert.equal(index.match(/makePlayer\(/g).length, 1);
+  assert.doesNotMatch(read('tokyo/room.js'), /makePlayer/);
+});
+test("the keypad's buttons aren't taken for the tour's own keys", () => {
+  const html = read('../tour.html'), pad = html.match(/<div id="keypad">[\s\S]*?<\/div>/);
+  assert.ok(pad); assert.doesNotMatch(pad[0], /<kbd/);
+  for (const d of '0123456789') assert.ok(pad[0].includes(`<button data-key="${d}">`), d);
+  assert.match(html, /<div id="say"/); assert.match(html, /<ul id="items"/);
+});
+test("K hides the tour's own panels only in the tour", () => {
+  assert.match(read('hud-toggle.js'), /KeyK' && !e\.repeat && !\['away', 'opening'\]\.some\(\(c\) => doc\.body\.classList\.contains\(c\)\)/);
 });

@@ -109,6 +109,19 @@
   @keyframes opening { to { opacity: 1; } }
   @keyframes waiting { from { opacity: 1; } to { opacity: .5; } }   /* (never out: the page can freeze at any moment of it) */
   #chill { background: radial-gradient(circle, #dfe9ff55 0%, #b9c8e6 100%); }
+  /* what's said there, what you hold, and the keypad (tokyo/words.js) */
+  #say { position: fixed; left: 50%; bottom: 132px; transform: translateX(-50%); max-width: min(620px, 86vw); text-align: center; font-size: 19px; line-height: 1.45;
+    color: #eef2fa; background: #000b; padding: 10px 20px; border-radius: 8px; opacity: 0; transition: opacity .35s; pointer-events: none; }
+  #say.on { opacity: 1; }
+  #items { position: fixed; left: 18px; top: 18px; margin: 0; padding: 0; list-style: none; display: none; gap: 8px; pointer-events: none; }
+  #items.on { display: flex; }
+  #items li { background: #000a; border-left: 3px solid #5aa8ff; border-radius: 4px; padding: 7px 14px; font-size: 14px; }
+  #keypad { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; grid-template-columns: repeat(3, 62px); gap: 8px;
+    background: #101318f2; border: 1px solid #39404a; border-radius: 10px; padding: 16px; }
+  #keypad.on { display: grid; }
+  #keypad output { grid-column: 1 / -1; background: #06120b; color: #8dffb0; font: bold 30px ui-monospace, Menlo, monospace; text-align: center; padding: 10px 0; border-radius: 5px; white-space: pre; }
+  #keypad button { height: 52px; font: bold 21px ui-monospace, Menlo, monospace; color: #e6ebf2; background: #2a3038; border: 0; border-radius: 6px; cursor: pointer; }
+  #keypad button:hover { background: #3a424d; }
   body.away #title, body.away #corner, body.away #help, body.away #driver, body.away #map, body.away #event, body.away #toast { display: none; }
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column;
     background: #1b2430; font-size: 20px; gap: 8px; padding: 0 16px; text-align: center; }
@@ -135,6 +148,8 @@
 </div>
 <canvas id="map"></canvas>
 <div id="driver"><b id="spd">0</b><span>km/h</span><span id="thr">throttle 0%</span><span id="dist"></span></div>
+<div id="say" role="status"></div><ul id="items"></ul>
+<div id="keypad"><output></output><button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button data-key="back" aria-label="Rub out">⌫</button><button data-key="0">0</button><button data-key="close" aria-label="Close">✕</button></div>
 <div id="chill"></div><div id="veil"><p>The door is opening…</p></div>
 <div id="prompt"></div>
 <div id="stick" aria-label="Joystick: push up to walk or run, to the side to turn"><span></span></div>

@@ -17,7 +17,10 @@ export function hudToggle(doc = document, win = window) {
   const flip = () => set(!doc.body.classList.contains('hud-off'));
   set(read());
   button.addEventListener('click', flip);
-  win.addEventListener('keydown', (e) => { if (e.code === 'KeyK' && !e.repeat) flip(); });
+  win.addEventListener('keydown', (e) => {
+    // (not in the other Tokyo, or on the way there, where there's none of it to see)
+    if (e.code === 'KeyK' && !e.repeat && !['away', 'opening'].some((c) => doc.body.classList.contains(c))) flip();
+  });
 }
 
 if (globalThis.document?.getElementById('hudToggle')) hudToggle();

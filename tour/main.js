@@ -1006,14 +1006,24 @@ async function boot() {
     return door;
   }
   const doorSpot = () => { const [x, z] = places.city.toWorld(DOOR.x, DOOR.z); return { x, z, yaw: PLACES.city.rot + DOOR.yaw }; };
+  const veil = (k) => { $('veil').style.opacity = k; };
+  const letGo = () => { keys.ignoreHeld(); stick.reset(); };   // (what's held down doesn't walk you on in there)
+  // you at the door as you open it, as the camera sees you: it hangs on a wall in there
+  const portrait = Object.assign(document.createElement('canvas'), { width: 640, height: 480, version: 0 });
+  function takePortrait() {
+    const { width: w, height: h } = renderer.domElement, side = Math.min(w, h * 4 / 3), tall = side * 3 / 4;
+    renderer.render(scene, camera);   // (a canvas can be read only in the same breath as it's drawn)
+    portrait.getContext('2d').drawImage(renderer.domElement, (w - side) / 2, (h - tall) / 2, side, tall, 0, 0, portrait.width, portrait.height);
+    portrait.version++;
+  }
   const trip = makeTrip({
-    load: (job) => import('./tokyo/index.js').then((m) => m.makeTokyo({ renderer, dom: renderer.domElement, job })),
-    veil: (k) => { $('veil').style.opacity = k; },
+    load: (job) => import('./tokyo/index.js').then((m) => m.makeTokyo({ renderer, dom: renderer.domElement, job, veil, settle: letGo, picture: portrait })),
+    veil,
     onAway(world) {
       tokyo = world;
       toastLeft = 0;
       hideSound(true);
-      keys.ignoreHeld(); stick.reset();   // (what's held down doesn't walk you on in there)
+      letGo();
       player.exit();
       document.body.classList.add('away');
       tokyo.resize(innerWidth, innerHeight);
@@ -1027,11 +1037,11 @@ async function boot() {
       $('chill').style.opacity = 0;
       const { x, z, yaw } = backAt(doorSpot());
       player.enter(x, z, yaw, walkWorld().heightAt(x, z));
-      keys.ignoreHeld(); stick.reset();
+      letGo();
       hideSound(document.hidden);
     },
     onFail(err) {
-      if (err.stalled) forgetPending();   // (so that the next try asks for them afresh)
+      if (err.stalled || err.timeout) forgetPending();   // (so that the next try asks for them afresh)
       console.error(err);
       $('toast').textContent = "The door won't open"; toastLeft = 3;
     },
@@ -1040,6 +1050,7 @@ async function boot() {
   const atTheDoor = () => state.mode === 'foot' && state.place === 'city' && !!places.city && !auto.on && !tp.active && atDoor(player.state, doorSpot());
   function openDoor() {
     if (!ACCOUNT_CDN || !trip.start()) return;
+    takePortrait();
     closeTeleportList();
     if (mapView.open) mapView.close();
   }
@@ -1081,7 +1092,7 @@ async function boot() {
     if (e.code === 'Space') e.preventDefault();
     // through the door, or on the way: nothing of the tour's answers
     if (trip.phase !== 'home') {
-      if (e.code === 'KeyE' && trip.phase === 'away' && tokyo.pressE() === 'home') trip.leave();
+      if (trip.phase === 'away' && tokyo.key(e.code) === 'home') trip.leave();
       return;
     }
     if (e.code === 'KeyM') { mapView.toggle(); drawMap(); return; }
@@ -1501,7 +1512,7 @@ async function boot() {
     dt = Math.min(dt, 0.1);
     fit();
     trip.step(dt);
-    document.body.classList.toggle('opening', trip.phase === 'loading');
+    document.body.classList.toggle('opening', trip.phase === 'loading' || (away() && tokyo.opening));
     if (away()) return void tokyoFrame(dt);   // (the tour stands still)
     if (tp.active) teleportStep(dt);   // (auto mode waits meanwhile)
     else if (auto.on) autoStep(dt);

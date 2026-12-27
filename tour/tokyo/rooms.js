@@ -1,6 +1,8 @@
 // The rooms you can go into in Tokyo, as data: what's in each and where, and what you can use. Pure. A room's middle is the
 // origin of its own space, its floor at 0; a prop's front is its +z, turned by yaw. room.js builds them; story.js says what
 // using each thing does.
+import { atDoor } from './door.js';
+
 const Q = Math.PI / 2, BACK = Math.PI;
 
 // the props' own sizes on the ground, m (as measured): [w, d], or [w, d, and where the middle of that is from its origin: x, z]
@@ -159,4 +161,21 @@ export function thingNear(room, p) {
     if (d <= t.r && d < least) { best = t; least = d; }
   }
   return best;
+}
+
+// ---- and in the street ----
+// the doors that don't open: where, and the way each looks out
+export const LOCKED = [
+  { x: 12, z: -17.3, yaw: -Q }, { x: 26.5, z: -4, yaw: 0 }, { x: -4, z: 20, yaw: Q }, { x: -4, z: 52, yaw: Q },
+  { x: -4, z: -40, yaw: Q }, { x: -8, z: -31.8, yaw: Q }, { x: -4, z: -6, yaw: Q }, { x: 12, z: -52, yaw: -Q },
+];
+export const LOCKER = { x: -21.02, y: 1.286, z: -3.225 };   // number 7's door, in the kit's bank of them
+export const LOCKERS = { x: -20.5, z: -2.4 };   // where you stand at the coin lockers
+// what there is to use where you stand (p) in the street -> { room } | { do: 'locker' } | { locked: true }, each with its
+// prompt; or null
+export function streetThing(p) {
+  for (const [id, r] of Object.entries(ROOMS)) if (atDoor(p, r.door)) return { room: id, prompt: 'Go in' };
+  if (Math.hypot(p.x - LOCKERS.x, p.z - LOCKERS.z) <= 1.3) return { do: 'locker', prompt: 'Look at the lockers' };
+  if (LOCKED.some((d) => atDoor(p, d))) return { do: 'locked', locked: true, prompt: 'Try the door' };
+  return null;
 }
