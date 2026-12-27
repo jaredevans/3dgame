@@ -9,6 +9,16 @@ export const DARK = { full: 42, sink: 6, close: [45, 38, 32], open: 13, wait: 5,
 const MOVING = 0.5;   // m/s
 const clamp01 = (v) => Math.min(1, Math.max(0, v)), smooth = (k) => k * k * (3 - 2 * k);
 
+// one black for several that darken the view: -> each one's own (k), and what's shown is the blackest of them
+export function veilOf(show) {
+  const parts = [];
+  let shown = 0;
+  return () => {
+    const i = parts.push(0) - 1;
+    return (k) => { parts[i] = k; const now = Math.max(...parts); if (now !== shown) { shown = now; show(now); } };
+  };
+}
+
 // step(dt, { moved: m you went, safe: it can't close now, held: how many items you've found }) -> 'caught', once, when all's black; then
 // wake(). radius: the circle's; k: that, 0..1; sky, level: how much of the sky's colour is left, and of the light it gives;
 // blind: how black the view is, 0..1

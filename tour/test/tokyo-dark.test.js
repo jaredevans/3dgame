@@ -1,7 +1,7 @@
 // The dark in the other Tokyo (tokyo/dark.js): it closes on whoever lingers, and never on whoever keeps moving.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DARK, makeDark } from '../tokyo/dark.js';
+import { DARK, makeDark, veilOf } from '../tokyo/dark.js';
 import { twitchAt } from '../tokyo/clocks.js';
 import { ALL } from '../tokyo/glow.js';
 import { liftAt, flightAt, PARK, TOWER } from '../tokyo/flight.js';
@@ -87,4 +87,11 @@ test('lifting off, the lights come on again outwards from what you had, all of t
   assert.deepEqual([first.radius, first.sky, first.x, first.z], [30, 0, PARK.x, PARK.z]);
   assert.deepEqual([last.radius, last.x, last.z], [flightAt(12 - DT + 1e-9).radius, TOWER.x, TOWER.z].map((v, i) => (i ? v : last.radius)));
   assert.ok(Math.abs(liftAt(20, 30, 0).radius - flightAt(20).radius) < 1e-9);
+});
+test('going black by the dark and by a door at once, it is as black as the blacker of them; one going never lightens the other', () => {
+  const seen = [], veils = veilOf((k) => seen.push(k)), byDark = veils(), byDoor = veils();
+  byDark(0.5); byDoor(0.2); assert.equal(seen.at(-1), 0.5);
+  byDoor(1); byDark(0.3); byDark(0); assert.equal(seen.at(-1), 1);
+  byDoor(0.4); assert.equal(seen.at(-1), 0.4); byDoor(0); assert.equal(seen.at(-1), 0);
+  const n = seen.length; byDark(0); byDoor(0); assert.equal(seen.length, n, 'nothing told twice');
 });

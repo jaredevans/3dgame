@@ -410,3 +410,9 @@ test('Tokyo: ghosts gather at a door only while you are in the room and the dark
   assert.match(index.match(/onOut\(id\) \{[\s\S]*?\n    \},/)[0], /stir\(\);[^\n]*\n\s*if \(gloom\.on && !ending\) ghosts\.gather\(/);   // (the first thing found is found in a room)
   assert.match(index, /const print = gloom\.on && !ending && !onRoof \? steps\(dt, player\.state\) : null;\s*if \(print\) \{ prints\.lay\(print\); stepSound\(\); \}/);
 });
+test('Tokyo: the dark and the doors each have their own part of the veil', () => {
+  const index = read('tokyo/index.js');
+  assert.match(index, /const veils = veilOf\(veil\), blacken = veils\(\)/);
+  assert.match(index, /veil: veils\(\)/);
+  assert.equal((index.match(/blacken\(gloom\.blind\)/g) ?? []).length, 2);   // (outside, and in a room you reached as it closed)
+});
