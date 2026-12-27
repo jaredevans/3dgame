@@ -388,3 +388,12 @@ test('main.js: ?fresh is seen to before anything asks whether you have been to T
   const at = src.indexOf('startFresh(location.href, () => localStorage, history);');
   assert.ok(at > 0 && at < src.indexOf('let been = finished('));
 });
+
+// ---- the geisha's screens in Tokyo (tokyo/guide.js, screens.js) ----
+test("Tokyo: her screens stay lit in the dark and in the fog, are waited for only so long, and are plain if her picture won't load", () => {
+  const screens = read('tokyo/screens.js'), index = read('tokyo/index.js');
+  assert.match(screens, /userData\.alwaysLit = true/); assert.match(screens, /fog: false/);
+  assert.match(index, /withTimeout\(geishaSheet\(\), \w+, [^)]*\)\.catch\(/);
+  assert.match(index, /screenSolid\(x, z, r\)/);
+  assert.match(index, /if \(it\.id === 'garage'\) story\.do\('seen'\)/);
+});

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SCREENS, WHERE, goalOf, sideOf, makeGuide, roomAim, screenSolid } from '../tokyo/guide.js';
+import { SCREENS, ROOM_SCREENS, WHERE, goalOf, sideOf, makeGuide, makeWays, roomAim, screenSolid } from '../tokyo/guide.js';
 import { makeStory } from '../tokyo/story.js';
 import { ROOMS, LOCKED } from '../tokyo/rooms.js';
 import { findPath } from '../autopath.js';
@@ -138,4 +138,31 @@ test('with nobody near she only looks out: from far off a turned head would misl
 });
 test('no way known, or straight out: she winks and stays facing out', () => {
   for (const view of [null, 2]) { const p = watch(9, { near: true, gaze: 0, view }); assert.ok(p.every((q) => q.view === 2) && p.some((q) => q.lids[1] === 1 && q.lids[0] === 0)); }
+});
+
+test('one in each room, on a wall or a set there, and from it she turns to what is to be done', () => {
+  for (const [id, r] of Object.entries(ROOMS)) {
+    const s = ROOM_SCREENS[id], [w, h, d] = r.size, look = (facts) => { const t = r.things.find((k) => k.id === roomAim(id, makeStory(facts))); return sideOf(s, [s.from, t]); };
+    assert.ok(Math.abs(s.x) < w / 2 && Math.abs(s.z) < d / 2 && s.y + s.h / 2 < h && s.y - s.h / 2 > 0.4, id);
+    assert.notEqual(look({}), 2, id);
+    assert.notEqual(look({ name: true, list: true, ticket: true, card: true, power: true }), 2, `${id}, all found`);
+  }
+});
+test('the ways are searched for a little a frame, once each, and she turns when all that are open are known', () => {
+  const s = makeStory({ garage: true, name: true, list: true }); let searches = 0, clock = 0;
+  const ways = makeWays((a, b) => { searches++; return findPath(world, a, b); }, () => (clock += 0.5));   // (a slow machine: half a ms a look)
+  assert.equal(ways.view(0, s), null);
+  let frames = 0;
+  while (ways.view(0, s) === null && frames < 5000) { ways.step(1.5); frames++; }
+  assert.ok(frames > 4 && frames < 5000, `${frames} frames`);
+  const near = ['flat', 'casino'].map((k) => [long(way(SCREENS[0].from, WHERE[k])), k]).sort((a, b) => a[0] - b[0])[0][1];
+  assert.equal(ways.view(0, s), sideOf(SCREENS[0], way(SCREENS[0].from, WHERE[near])));
+  for (let k = 0; k < 100; k++) { ways.view(0, s); ways.step(3); }
+  assert.equal(searches, 2);
+});
+test('no way found: not known, for good, and nothing throws', () => {
+  const ways = makeWays(function* () { return null; }), s = makeStory();
+  for (let k = 0; k < 9; k++) { ways.view(0, s); ways.step(5); }
+  assert.equal(ways.view(0, s), null);
+  assert.equal(ways.view(SCREENS.findIndex((k) => !k.from), s), null);
 });

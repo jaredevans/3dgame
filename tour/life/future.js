@@ -10,7 +10,8 @@ import { SPRITE, VIEW, makeMoves, lidsOf, geishaFrame } from './geisha.js';
 const SCREEN = { x: [-1.74, 1.74], y: [0.81, 3.49], z: 0.345 };
 const LED = { px: 4, gap: 'rgba(0,0,10,0.32)', fps: 12 };   // canvas px a block, the last of them its gap
 
-const picture = async () => {
+// her angles' sheet, RGBA (and for the other Tokyo's screens: tokyo/screens.js)
+export const geishaSheet = async () => {
   const w = SPRITE.views * SPRITE.w, h = SPRITE.h;
   const img = new Image();
   img.src = new URL('./geisha.png', import.meta.url).href;
@@ -54,7 +55,7 @@ export async function buildFutureLife({ place }) {
   const boards = place.kitPlace.of?.('holo-billboard-frame') ?? [];
   if (!boards.length || typeof document === 'undefined') return { group, update() {} };
   let screen;
-  try { screen = makeScreen(await picture()); } catch (err) {
+  try { screen = makeScreen(await geishaSheet()); } catch (err) {
     console.warn(`the billboards' picture could not be loaded (${err?.message ?? err})`);
     return { group, update() {} };
   }

@@ -12,9 +12,9 @@ import { writeBoard, plainDoor, shutter } from './joinery.js';
 const COMPILE = 20000;   // ms: for a prop to be built, or the graphics made ready, at most
 const std = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...more });
 
-// ctx: { renderer, camera, player, story, picture: the canvas of you at the door, company: company.js's }; job: the trip's (door.js makeTrip)
+// ctx: { renderer, camera, player, story, picture: the canvas of you at the door, company: company.js's; screens: screens.js's }; job: the trip's (door.js makeTrip)
 // -> { id, scene, world, enter, frame(dt), dispose }
-export async function buildRoom(id, { renderer, camera, player, story, picture, company }, job) {
+export async function buildRoom(id, { renderer, camera, player, story, picture, company, screens }, job) {
   const room = ROOMS[id], [W, H, D] = room.size, scene = new THREE.Scene(), modules = new Map();
   await Promise.all([...new Set(room.props.filter((p) => !p.own).map((p) => p.id))].map(async (k) => { modules.set(k, await propModule(k)); job.alive(); }));
   if (job.off) throw new Error('given up on');
@@ -59,6 +59,8 @@ export async function buildRoom(id, { renderer, camera, player, story, picture, 
   add(plainDoor(THREE), out.x, 0, Math.sign(out.z) * D / 2, out.z > 0 ? Math.PI : 0);
   const { x, y, z, yaw } = room.clock;
   add(makeClock(THREE, 0.24), x, y, z, yaw, false);
+
+  scene.add(screens.inRoom(id));
 
   const does = DRESS[id]({ add, scene, room, built, modules, picture, company, W, H, D });
   const walls = roomWorld(room);

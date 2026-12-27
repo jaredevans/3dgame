@@ -78,6 +78,11 @@ test('what is still to do: the garage and the lab first, then whatever is open',
   s.do('ticket');
   assert.deepEqual(s.goals(), ['lockers', 'casino']);
 });
+test('the garage counts as seen once you have been in it', () => {
+  const s = makeStory();
+  assert.equal(s.do('seen').text, '');
+  assert.ok(!s.goals().includes('garage'));
+});
 test('it says when it changes, and only then', () => {
   let n = 0; const s = makeStory(null, () => n++);
   s.do('dinner'); s.do('locker'); assert.equal(n, 0);

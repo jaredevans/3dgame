@@ -27,6 +27,9 @@ import { play } from './ending.js';
 import { LAND, PORTAL, TOWER, atPortal, roofWorld } from './flight.js';
 import { findPath } from '../autopath.js';
 import { makeWords } from './words.js';
+import { geishaSheet } from '../life/future.js';
+import { makeWays, screenSolid } from './guide.js';
+import { makeScreens } from './screens.js';
 import { padKey } from './keypad.js';
 
 const BLACK = new THREE.Color('#000000'), TWILIGHT = new THREE.Color('#2b2442');
@@ -47,7 +50,8 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
   await fetchPlace(def, { onProgress: job.alive });
   if (job.off) throw new Error('given up on');
   job.building();
-  const place = await withTimeout(buildPlace(def, { onProgress: job.alive }), SOON, 'Tokyo'), world = walkable(place);
+  const place = await withTimeout(buildPlace(def, { onProgress: job.alive }), SOON, 'Tokyo'), ground = walkable(place);
+  const world = { ...ground, blocked: (x, z, r) => screenSolid(x, z, r) ?? ground.blocked(x, z, r) };
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, innerWidth / Math.max(1, innerHeight), 0.05, 1200);
   scene.background = new THREE.Color(); scene.fog = new THREE.Fog(BLACK, 60, 240);
   scene.add(place.group);
@@ -60,6 +64,11 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
   const ghosts = await withTimeout(makeGhosts(THREE, place.kitPlace.people ?? [], TOKYO.arrive, animate), SOON, 'the people');
   const glow = makeGlow();
   glow.centre.x = TOKYO.arrive.x; glow.centre.z = TOKYO.arrive.z;
+
+  // the geisha's screens: dark, if her picture won't load
+  const sheet = await withTimeout(geishaSheet(), SOON, 'her picture').catch((err) => { console.warn(err); return null; });
+  const screens = makeScreens(sheet, makeWays((from, to) => findPath(world, from, to)));
+  look.shadows(screens.group); scene.add(screens.group);
 
   // the blue light on the glass tower
   const roof = place.kitPlace.boxes().find((b) => b.key === 'glass-office-tower').box.max.y;
@@ -120,6 +129,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     const pulse = 0.55 + 0.45 * Math.cos((time / PULSE) * Math.PI * 2);
     blue.opacity = arrived.beacon; halo.opacity = arrived.beacon * pulse * (onRoof ? 0.3 : 1);   // (you're right under it)
     beacon.visible = arrived.beacon > 0;
+    screens.light(arrived.screens);
     updateHdLight(look.hemi);
   }
   const ahead = new THREE.Vector3();
@@ -143,8 +153,8 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
   const stand = (at, y, where) => { where.add(player.figure); player.enter(at.x, at.z, at.yaw, y); settle(); };
   const visits = makeVisits({
     ids: Object.keys(ROOMS), veil,
-    load: (id, its) => buildRoom(id, { renderer, camera, player, story, picture, company }, its),
-    onIn(it) { room = it; words.hush(); stand(beside ? { x: 0, z: 0.7, yaw: Math.PI } : it.room.enter, 0, it.scene); beside = false; },
+    load: (id, its) => buildRoom(id, { renderer, camera, player, story, picture, company, screens }, its),
+    onIn(it) { room = it; if (it.id === 'garage') story.do('seen'); words.hush(); stand(beside ? { x: 0, z: 0.7, yaw: Math.PI } : it.room.enter, 0, it.scene); beside = false; },
     onOut(id) {
       const { x, z, yaw, leave = yaw + Math.PI / 2 } = ROOMS[id].door;
       room = null; words.hush();
@@ -237,6 +247,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
       visits.step(dt); words.update(dt);
       if (ending) stepEnding(Math.min(0.1, dt));
       android.update(dt); heli.update(dt);
+      screens.update(dt, player.state, story, room?.id ?? null);
       if (ending || visits.busy) input = led ? { ...STILL, at: led } : STILL;
       if (words.keypad && thing()?.do !== 'keypad') words.closeKeypad();   // (you've walked away from it)
       if (room) {

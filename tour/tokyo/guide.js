@@ -17,6 +17,13 @@ export const SCREENS = [
   { x: 18.3, y: 17.13, z: -60.7, yaw: Q, w: 8, h: 4.5, near: 45 },   // (over ground nobody can walk to: there she only looks out)
   { x: -38.6, y: 21.99, z: -42.39, yaw: 2 * Q, w: 8, h: 4.5, near: 45, from: { x: -2, z: -56 } },
 ];
+// and one in each room, in its own space (rooms.js)
+export const ROOM_SCREENS = {
+  garage: { x: -1.2, y: 2.2, z: -7.93, yaw: 0, w: 1.7, h: 1.31, near: 20, from: { x: -1.2, z: -6.2 } },
+  lab: { x: 1.9, y: 2.72, z: -4.93, yaw: 0, w: 1.15, h: 0.89, near: 20, from: { x: 1.9, z: -2.6 } },
+  flat: { x: 3.98, y: 0.86, z: 1.2, yaw: -Q, w: 1, h: 0.56, near: 20, from: { x: 2, z: 1.2 } },   // (its television)
+  casino: { x: 5, y: 2.75, z: -5.93, yaw: 0, w: 1.3, h: 1, near: 20, from: { x: 5, z: -3.6 } },
+};
 // the lower ones are in your way
 export const screenSolid = (x, z, r) => SCREENS.some((s) => {
   if (s.y !== EYE) return false;
@@ -65,6 +72,35 @@ export function sideOf({ yaw, from }, points) {
   if (size <= OUT) return 2;
   const way = Math.PI - size < OUT && aside ? aside : Math.sign(a);
   return size <= SIDE ? (way > 0 ? 1 : 3) : (way > 0 ? 0 : 4);
+}
+
+// each screen's way to each place, searched for once and kept. search(from, to) -> a generator, as autopath.js findPath
+export function makeWays(search, now = () => performance.now()) {
+  const known = new Map(), queue = [];   // '3 lab' -> { view, far }
+  const key = (i, goal) => `${i} ${goal}`;
+  const length = (p) => p.reduce((m, q, i) => (i ? m + Math.hypot(q.x - p[i - 1].x, q.z - p[i - 1].z) : 0), 0);
+  return {
+    // which way she looks on screen i as the story stands; null: not known (yet)
+    view(i, story) {
+      if (!SCREENS[i].from) return null;
+      const open = story.goals(), missing = open.filter((g) => !known.has(key(i, g)));
+      for (const g of missing) if (!queue.some((q) => q.key === key(i, g))) queue.push({ key: key(i, g), i, goal: g, job: null });
+      if (missing.length) return null;
+      return known.get(key(i, goalOf(story, (g) => known.get(key(i, g)).far))).view;
+    },
+    inRoom: (id, story) => { const s = ROOM_SCREENS[id], t = ROOMS[id].things.find((k) => k.id === roomAim(id, story)); return sideOf(s, [s.from, t]); },
+    // go on searching for ms
+    step(ms) {
+      for (const end = now() + ms; queue.length && now() < end;) {
+        const q = queue[0], from = SCREENS[q.i].from;
+        q.job ??= search(from, WHERE[q.goal]);
+        const { done, value } = q.job.next();
+        if (!done) continue;
+        queue.shift();
+        known.set(q.key, value ? { view: sideOf(SCREENS[q.i], value.points), far: length(value.points) } : { view: null, far: Infinity });
+      }
+    },
+  };
 }
 
 // ---- how she moves: every length of time by chance, never a loop. All in s ----

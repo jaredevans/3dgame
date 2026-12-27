@@ -92,10 +92,14 @@ test('a patched material keeps the kit\'s own hook and its own program, and is p
 
 // ---- arriving (arrival.js), and the clocks (clocks.js) ----
 test('it begins black, and ends all lit, the tower last', () => {
-  assert.deepEqual(arrivalAt(0), { radius: 0, sky: 0, beacon: 0, done: false });
-  assert.deepEqual(arrivalAt(ARRIVAL), { radius: ALL, sky: 1, beacon: 1, done: true });
+  assert.deepEqual(arrivalAt(0), { radius: 0, sky: 0, screens: 0, beacon: 0, done: false });
+  assert.deepEqual(arrivalAt(ARRIVAL), { radius: ALL, sky: 1, screens: 1, beacon: 1, done: true });
   assert.deepEqual(arrivalAt(ARRIVAL + 5), arrivalAt(ARRIVAL));
   assert.equal(arrivalAt(ARRIVAL * 0.9).beacon, 0);
+});
+test("the geisha's screens come on after the lamps, before the tower", () => {
+  const on = (k) => { let t = 0; while (arrivalAt(t)[k] < 0.5 && t < 60) t += 0.05; return t; };
+  assert.ok(on('screens') < on('beacon') - 0.5 && arrivalAt(ARRIVAL * 0.7).screens === 0 && arrivalAt(ARRIVAL).screens === 1);
 });
 test('it only ever gets lighter, slowly at first', () => {
   let b = arrivalAt(0);

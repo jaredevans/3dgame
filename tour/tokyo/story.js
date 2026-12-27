@@ -27,6 +27,7 @@ export function makeStory(saved = null, onChange = () => {}) {
 
   const DO = {
     garage: () => { learn('garage'); return say('CARD REQUIRED. PILOT REQUIRED.'); },
+    seen: () => { learn('garage'); return say(''); },   // you've been in the garage
     badge: () => { learn('name'); return say(`An empty badge holder. The name on it: ${NAME}.${has('list') ? ` That's apartment ${FLAT}, at the residence.` : ''}`); },
     // (read before the badge, it's only names; it need not be read again once you have one: the flat's known by both)
     list: () => { learn('list'); return say(has('name') ? `${NAME}: the residence, apartment ${FLAT}.` : 'Four names, four apartments. Whose do you need?'); },
