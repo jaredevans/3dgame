@@ -335,6 +335,12 @@ test("starting at the City's door is this machine's own setting: off unless tour
   assert.match(src.match(/function startAtDoor\(\) \{[\s\S]*?\n  \}/)?.[0] ?? '', /toTheDoor = false;[\s\S]*getOut\(\);[\s\S]*player\.enter\(/);
   assert.doesNotMatch(readFileSync(new URL('../../.github/workflows/pages.yml', import.meta.url), 'utf8'), /startAtDoor/);
 });
+test("?android puts you by the android, for trying the ending: only where the tour starts at the City's door", () => {
+  assert.match(src, /let toTheAndroid = START_AT_DOOR && startByAndroid\(location\.href, \(\) => localStorage\);/);
+  assert.match(src.match(/function startAtDoor\(\) \{[\s\S]*?\n  \}/)[0], /player\.enter\([^\n]*\n    if \(toTheAndroid\) openDoor\(\);/);
+  assert.match(src, /tokyo\.enter\(toTheAndroid \? 1e3 : 0\);\s*if \(toTheAndroid\) \{ toTheAndroid = false; tokyo\.toAndroid\(\); \}/);
+  assert.match(read('tokyo/index.js'), /toAndroid\(\) \{ beside = visits\.start\('lab'\); \}/);
+});
 test('in a room you are not drawn while the camera is as good as in your head; and you are again in the street', () => {
   assert.match(read('player.js'), /if \(world\.view\) figure\.visible = !overYou\(camPos, target\);/);
   assert.match(read('player.js').match(/enter\(x, z, yaw, y[\s\S]*?\n    \},/)[0], /figure\.visible = true;/);

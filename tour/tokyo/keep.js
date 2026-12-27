@@ -17,3 +17,10 @@ export function startFresh(href, storage, history) {
   url.searchParams.delete('fresh');
   history.replaceState(null, '', url.pathname + url.search + url.hash);
 }
+
+// ?android in the address (for trying the ending): the story with all found that wakes the android, each time -> whether asked
+export function startByAndroid(href, storage) {
+  if (!new URL(href).searchParams.has('android')) return false;
+  makeKeep(storage, STORY).write({ garage: true, name: true, list: true, ticket: true, card: true, power: true });
+  return true;
+}

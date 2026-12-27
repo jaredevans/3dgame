@@ -139,11 +139,12 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
   const show = () => { words.hold(story.items.map((k) => ITEMS[k])); locker.userData.open(story.has('card')); };
   const use = (action, ...more) => { const said = story.do(action, ...more); words.say(said.text, said.spoken); return said; };
   let room = null;   // the one you're in (room.js)
+  let beside = false;   // to be set down by the android there, not at the door (toAndroid)
   const stand = (at, y, where) => { where.add(player.figure); player.enter(at.x, at.z, at.yaw, y); settle(); };
   const visits = makeVisits({
     ids: Object.keys(ROOMS), veil,
     load: (id, its) => buildRoom(id, { renderer, camera, player, story, picture, company }, its),
-    onIn(it) { room = it; words.hush(); stand(it.room.enter, 0, it.scene); },
+    onIn(it) { room = it; words.hush(); stand(beside ? { x: 0, z: 0.7, yaw: Math.PI } : it.room.enter, 0, it.scene); beside = false; },
     onOut(id) {
       const { x, z, yaw, leave = yaw + Math.PI / 2 } = ROOMS[id].door;
       room = null; words.hush();
@@ -228,6 +229,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
       fx.at(x, world.heightAt(x, z), z);
       light(); draw();
     },
+    toAndroid() { beside = visits.start('lab'); },   // (for trying the ending: main.js ?android)
     leave() { player.exit(); words.hide(); },
     // a frame: input { fwd, right, run }, as the tour's walker takes
     frame(dt, input) {

@@ -55,7 +55,7 @@ import { RIDE_LEGS, RIDE_LAND, rideFor, rideLegEvents, rideLand, placeFarTrains 
 import { nearRide, makeRideRunner, parkVehicle, vehicleFoot, RIDE_REACH } from './ride-run.js';
 import { RIDE_BUILDERS } from './rides/index.js';
 import { roadJob, roadMesh } from './rides/road-mesh.js';
-import { finished, startFresh } from './tokyo/keep.js';
+import { finished, startByAndroid, startFresh } from './tokyo/keep.js';
 import { DOOR, SIGN, atDoor, backAt, buildDoor, buildSign, makeTrip } from './tokyo/door.js';
 
 // each train spec's cab, made for its leading vehicle (a steam cab is measured per locomotive model)
@@ -101,6 +101,7 @@ async function boot() {
   let tokyo = null;   // the other Tokyo (tokyo/index.js), once its door has been opened
   let away = () => false;   // whether you're there (set with its door, below)
   startFresh(location.href, () => localStorage, history);
+  let toTheAndroid = START_AT_DOOR && startByAndroid(location.href, () => localStorage);   // (on this machine only, as the start at the door is)
   let been = finished(() => localStorage), doorSign = null;   // whether you've been there and come back; the sign over the door, as last built
   // a new thing made ready to draw before it is first seen, so no frame waits on it: its shader programs compiled
   // against the scene (its lights, fog and shadows), off the main thread where the browser can
@@ -1029,7 +1030,8 @@ async function boot() {
       player.exit();
       document.body.classList.add('away');
       tokyo.resize(innerWidth, innerHeight);
-      tokyo.enter();
+      tokyo.enter(toTheAndroid ? 1e3 : 0);
+      if (toTheAndroid) { toTheAndroid = false; tokyo.toAndroid(); }
     },
     onHome() {
       been = true;   // (the veil is closed: you find the sign changed)
@@ -1066,6 +1068,7 @@ async function boot() {
     if (state.place !== 'city') return;
     const { x, z, yaw } = doorSpot(), at = { x: x + Math.sin(yaw) * 1.4, z: z + Math.cos(yaw) * 1.4 };
     player.enter(at.x, at.z, yaw + Math.PI, walkWorld().heightAt(at.x, at.z));
+    if (toTheAndroid) openDoor();
   }
   // a frame there: only its own world moves and is drawn
   function tokyoFrame(dt) {
