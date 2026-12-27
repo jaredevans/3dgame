@@ -18,7 +18,7 @@ const WAY = [[0, PARK.x, PARK.y, PARK.z, PARK.yaw], [2, 6.2, 1.3, 23, -Q], [7, 6
 // (from ahead of it, looking back over the city it leaves)
 const SEEN = [[0, 3.05, 14, 3], [4, 3, 14, 4], [12, 3.05, 18, 11], [19, 3.2, 19, 12], [25, 3.45, 19, 10], [31, 3.7, 18, 8], [36, 3.75, 17, 8], [FLIGHT, 3.78, 14, 7]];
 // how far from the tower the lights are still on: the dark is close behind you
-const LIT = [[0, ALL], [4, 170], [9, 126], [12, 104], [19, 80], [25, 56], [33, 26], [FLIGHT, 24]];
+const LIT = [[0, ALL], [4, 170], [9, 118], [12, 100], [19, 80], [25, 56], [33, 26], [FLIGHT, 24]];
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
