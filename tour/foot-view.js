@@ -14,9 +14,11 @@ export const FOOT_VIEW = {
   drag: { yaw: 3, pitch: 2 },   // rad per screen height dragged
 };
 
-// keys { fwd, right: -1..1, run } and a frame's dt -> what the walker does: walk along your heading, turn with A / D
+// keys { fwd, right: -1..1, run } (the joystick's parts of a full push: joystick.js) and a frame's dt -> what the walker
+// does: walk along your heading, turn with A / D
 export function footControls({ fwd = 0, right = 0, run = false } = {}, dt) {
-  return { fwd: Math.sign(fwd), right: 0, run, yawDelta: -Math.sign(right) * FOOT_VIEW.turn * Math.min(0.1, Math.max(0, dt)) };
+  const part = (v) => Math.min(1, Math.max(-1, v));
+  return { fwd: part(fwd), right: 0, run, yawDelta: -part(right) * FOOT_VIEW.turn * Math.min(0.1, Math.max(0, dt)) };
 }
 
 // view { yaw (offset from your heading), pitch }; moving: walking, running or turning; drag { dx, dy } in screen heights

@@ -61,7 +61,7 @@ You start in the Seaside Excursion's cab at the City. The world streams in round
 | `T` | Teleport: a list of the five places (`1`–`5` picks one, `T` or `Esc` closes it). On foot, or in the cab standing still, you fizz out in a column of sparkles and fizz in on foot on that place's arrival platform, its two trains waiting; the train you leave stays where it stopped, unless its line serves the destination, where it's put at its platform (one train per line). `Esc` with the map open only closes the map; a second `Esc` takes you back, till you've been moved. Does nothing while the train moves; the auto tour carries on from where you land |
 | `K` | Hide the help panel and title (the "Hide HUD" button does the same); again to show them |
 
-On a phone or tablet, every key the help panel shows, the prompt and the teleport list's places can be tapped: a tap is that key pressed, held as long as your finger is down.
+On a phone or tablet, on foot, a joystick at the bottom left walks you: push it up to walk, all the way to run, down to step back, and to either side to turn. Every key the help panel shows, the prompt and the teleport list's places can be tapped: a tap is that key pressed, held as long as your finger is down.
 
 **Views.** The cab is the driver's seat; the nose rides just above the front of the train; the drone orbits it. The director's view cuts between dramatic shots on its own: from the trackside, below a viaduct, a helicopter alongside, a chase, a wide or high view, round the nose, and at a tunnel's portal as you go in. It cuts to each leg's showpieces (the cliffs, the tunnel, the viaduct and trestle, the guideway, the bridge, the skyline) and to each event as it begins.
 

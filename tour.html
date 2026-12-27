@@ -49,6 +49,16 @@
   #prompt { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: #000a; padding: 8px 16px;
     border-radius: 8px; font-size: 15px; display: none; }
   #prompt.on { display: block; }
+  /* the thumb joystick (tour/joystick.js), on a touch screen while you're on foot; what's said at the bottom moves up clear
+     of it */
+  #stick { position: fixed; left: calc(22px + env(safe-area-inset-left)); bottom: calc(26px + env(safe-area-inset-bottom)); width: 140px; height: 140px;
+    box-sizing: border-box; border-radius: 50%; background: #0006; border: 2px solid #fff5; display: none; touch-action: none;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  body.touch.on-foot #stick { display: flex; align-items: center; justify-content: center; }
+  #stick span { width: 58px; height: 58px; border-radius: 50%; background: #ffd98acc; box-shadow: 0 2px 8px #000a; pointer-events: none; }
+  #stick.held { background: #0008; border-color: #ffd98a; }
+  body.touch.on-foot #prompt { bottom: calc(184px + env(safe-area-inset-bottom)); }
+  body.touch.on-foot #event { bottom: calc(240px + env(safe-area-inset-bottom)); }
   #toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); background: #000a; padding: 6px 14px;
     border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .4s; pointer-events: none; }
   #toast.on { opacity: 1; }
@@ -114,6 +124,7 @@
 <canvas id="map"></canvas>
 <div id="driver"><b id="spd">0</b><span>km/h</span><span id="thr">throttle 0%</span><span id="dist"></span></div>
 <div id="prompt"></div>
+<div id="stick" aria-label="Joystick: push up to walk or run, to the side to turn"><span></span></div>
 <div id="toast"></div>
 <div id="event"></div>
 <div id="teleport"><h2>Teleport to…</h2><ol id="teleportList"></ol><small><kbd>T</kbd> or <kbd>Esc</kbd> to cancel</small></div>

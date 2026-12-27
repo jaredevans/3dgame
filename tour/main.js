@@ -43,6 +43,7 @@ import { makeWalkWorld, solidVehicles } from './walk-world.js';
 import { makeJourney } from './journey.js';
 import { makeFleet } from './fleet.js';
 import { makeKeys } from './keys.js';
+import { makeJoystick, noteTouch } from './joystick.js';
 import { makeSkyDome } from './sky-dome.js';
 import { skyAt, ringPosition, towards } from './sky.js';
 import { makeCameras, fitCab } from './cameras.js';
@@ -1048,7 +1049,19 @@ async function boot() {
   });
   addEventListener('keyup', (e) => keys.up(e.code));
   addEventListener('blur', () => keys.clear());
-  const footInput = () => ({
+  // on a touch screen, the joystick walks you too, while you're on foot (tour.html shows it then); a push of it, like a
+  // walking key, takes the controls back from auto mode
+  noteTouch();
+  const stick = makeJoystick(document.getElementById('stick'), () => { if (auto.on && state.mode === 'foot') stopAuto(); });
+  let onFoot = null;
+  const showStick = () => {
+    const foot = state.mode === 'foot' && !tp.active;
+    if (foot === onFoot) return;
+    onFoot = foot;
+    document.body.classList.toggle('on-foot', foot);
+    if (!foot) stick.reset();
+  };
+  const footInput = () => stick.input ?? ({
     fwd: (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0),
     right: (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0),
     run: keys.has('ShiftLeft') || keys.has('ShiftRight'),
@@ -1445,6 +1458,7 @@ async function boot() {
     const front = train.model.cars[0].holder.position;
     if (state.mode === 'foot' && pendingTurn && Math.hypot(player.state.x - front.x, player.state.z - front.z) > 30) turnPending();
     hud(dt);
+    showStick();
     if (controls) controls.update();
     else if (state.mode === 'foot' && tp.active) player.update(dt, STILL_KEYS, walkWorld());   // standing still while you fizz
     else if (state.mode === 'foot') player.update(dt, auto.on ? auto.keys : footInput(), walkWorld());

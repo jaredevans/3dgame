@@ -8,7 +8,8 @@ const open = { blocked: () => null, heightAt: () => 0, inBounds: () => true };
 const walk = (p, input, seconds, world = open) => { for (let t = 0; t < seconds - 1e-9; t += 0.05) p = stepWalker(p, input, 0.05, world); return p; };
 
 test('walking and running speeds', () => {
-  assert.equal(WALK, 1.4); assert.equal(RUN, 4.0); assert.equal(BODY, 0.35);
+  assert.equal(WALK, 1.4); assert.equal(RUN, 8.0);   // (owner, 2026-12-26: twice the 4 it was)
+  assert.equal(BODY, 0.35);
 });
 
 test('canGetOut false when moving or off-platform', () => {
@@ -24,7 +25,7 @@ test('stepWalker walks and runs', () => {
   const a = walk({ x: 0, z: 0, yaw: 0 }, { fwd: 1 }, 1);
   near(a.z, 1.4, 1e-6); near(a.x, 0, 1e-6);
   const b = walk({ x: 0, z: 0, yaw: 0 }, { fwd: 1, run: true }, 1);
-  near(b.z, 4.0, 1e-6);
+  near(b.z, 8.0, 1e-6);
   // strafing right of +z is -x, and diagonal input is no faster than straight
   const c = walk({ x: 0, z: 0, yaw: 0 }, { right: 1 }, 1);
   near(c.x, -1.4, 1e-6);
@@ -40,6 +41,15 @@ test('stepWalker stays in bounds and slides along blockers', () => {
   const edge = { ...open, inBounds: (x) => x < 10 };
   const q = walk({ x: 8, z: 0, yaw: Math.PI / 2 }, { fwd: 1 }, 5, edge);
   assert.ok(q.x < 10, `left the walkable area: x=${q.x}`);
+});
+
+test('running, a slow frame carries you through nothing, however thin: a rail 5 cm thick, at 10 frames a second', () => {
+  const rail = { ...open, blocked: (x, z, r) => (z + r > 5 && z - r < 5.05 ? 'rail' : null) };
+  for (let z0 = 0; z0 < 0.8; z0 += 0.05) {
+    let p = { x: 0, z: z0, yaw: 0 };
+    for (let i = 0; i < 20; i++) p = stepWalker(p, { fwd: 1, run: true }, 0.1, rail);
+    assert.ok(p.z <= 4.65 + 1e-9 && p.z > 4.35, `from ${z0.toFixed(2)}: at ${p.z.toFixed(2)}`);
+  }
 });
 
 test('stepWalker clamps dt', () => {

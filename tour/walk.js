@@ -1,8 +1,9 @@
 // On foot at a station: getting out, walking with collisions, and finding a train to board. Pure maths, no three.js.
 // Heading convention as everywhere: yaw 0 faces +z; forward is (sin yaw, cos yaw), right is (-cos yaw, sin yaw).
 
-export const WALK = 1.4, RUN = 4.0, BODY = 0.35;
+export const WALK = 1.4, RUN = 8.0, BODY = 0.35;   // m/s, m/s, m (his radius)
 const MAX_DT = 0.1;
+const STRIDE = 0.2;   // m, the furthest he's moved before looking again at what's in the way (a run's slow frame is 0.8)
 
 // the cab (the train's front, s) is alongside the platform and the train has stopped
 export function canGetOut(train, platform) {
@@ -18,13 +19,17 @@ export function stepWalker(p, input, dt, world) {
   const len = Math.hypot(f, r);
   if (len > 1) { f /= len; r /= len; }
   const speed = input.run ? RUN : WALK;
-  const dx = (Math.sin(yaw) * f - Math.cos(yaw) * r) * speed * dt;
-  const dz = (Math.cos(yaw) * f + Math.sin(yaw) * r) * speed * dt;
+  const n = Math.max(1, Math.ceil((speed * dt * Math.min(1, len)) / STRIDE - 1e-9));
+  const dx = ((Math.sin(yaw) * f - Math.cos(yaw) * r) * speed * dt) / n;
+  const dz = ((Math.cos(yaw) * f + Math.sin(yaw) * r) * speed * dt) / n;
   const ok = (x, z) => world.inBounds(x, z) && !world.blocked(x, z, BODY);
   let { x, z } = p;
-  if (ok(x + dx, z + dz)) { x += dx; z += dz; }
-  else if (dx && ok(x + dx, z)) x += dx;      // slide along whatever is in the way
-  else if (dz && ok(x, z + dz)) z += dz;
+  for (let i = 0; i < n; i++) {
+    if (ok(x + dx, z + dz)) { x += dx; z += dz; }
+    else if (dx && ok(x + dx, z)) x += dx;      // slide along whatever is in the way
+    else if (dz && ok(x, z + dz)) z += dz;
+    else break;
+  }
   return { x, z, yaw };
 }
 
