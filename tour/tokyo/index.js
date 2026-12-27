@@ -158,7 +158,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
   // the story, as it was left last time; what's said; and the rooms
   const keep = makeKeep(() => globalThis.localStorage, STORY);
   const story = makeStory(readSaved(keep.read()), () => { keep.write(story.save()); show(); });
-  const words = makeWords(document, (code) => { if (use('keypad', code).ok) words.closeKeypad(); });
+  const words = makeWords(document, (code) => { if (use('keypad', code).ok) words.close(); });
   const show = () => { words.hold(story.items.map((k) => ITEMS[k])); locker.userData.open(story.has('card')); };
   const use = (action, ...more) => { const said = story.do(action, ...more); words.say(said.text, said.spoken); return said; };
   let room = null;   // the one you're in (room.js)
@@ -208,7 +208,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
   };
   // the roof as you walk it: round the android too, where it lies
   const rooftop = { ...roofWorld, blocked: (x, z, r) => roofWorld.blocked(x, z, r) ?? (Math.hypot(x - android.figure.position.x + 0.45, z - android.figure.position.z) < r + 0.5 ? 'the android' : null) };
-  function begin(act) { words.closeKeypad(); company.busy = true; ending = play(acts, act); ending.next(); settle(); }
+  function begin(act) { words.close(); company.busy = true; ending = play(acts, act); ending.next(); settle(); }
   const over = () => { ending = led = shot = null; company.busy = false; settle(); };   // you're your own again, where you are
   function stepEnding(dt) {
     step = dt;
@@ -238,9 +238,10 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     const t = thing();
     if (!t) return null;
     if (t.do === 'home') { story.do('home'); return 'home'; }
-    if (t.id === 'out') { words.closeKeypad(); visits.leave(); }
+    if (t.id === 'out') { words.close(); visits.leave(); }
     else if (t.room) { if (t.room !== 'flat' || story.do('flatDoor').ok) visits.start(t.room); else use('flatDoor'); }
-    else if (t.do === 'keypad' && !story.has('power')) { words.say('A panel, with a keypad. Three digits.'); words.openKeypad(); }
+    else if (t.do === 'keypad' && !story.has('power')) { words.say('A panel, with a keypad. Three digits.'); words.open('keypad'); }
+    else if (t.do === 'list') { use('list'); words.open('list'); }
     else { const { act } = use(t.do); if (act) begin(act); }
     return null;
   }
@@ -277,7 +278,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
       screens.update(dt, player.state, story, room?.id ?? null);
       if (unease.gloom.on) for (const c of room ? [room] : clocks) (c.twitch ?? c.userData.twitch)(time);
       if (ending || visits.busy) input = led ? { ...STILL, at: led } : STILL;
-      if (words.keypad && thing()?.do !== 'keypad') words.closeKeypad();   // (you've walked away from it)
+      if (words.up && thing()?.do !== words.up) words.close();   // (you've walked away from it)
       const stir = () => { chill = unease.frame(dt, { led: !!ending, room: !!room, busy: visits.busy, away: aboard || onRoof, cut: !!shot, held: holds(), arrived: arrived.done, sky: arrived.sky, eye }); };
       if (room) {
         player.update(dt, input, room.world);
@@ -296,13 +297,14 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
       light(); draw();
     },
     prompt() {
-      if (visits.busy || words.keypad) return '';
+      if (words.up === 'list') return 'Put it down (E)';
+      if (visits.busy || words.up) return '';
       const t = thing();
       return t ? `${t.prompt} (E)` : '';
     },
     // a key pressed: -> 'home' if it takes you home
     key(code) {
-      if (code === 'KeyE') { if (words.keypad) { words.closeKeypad(); return null; } return pressE(); }
+      if (code === 'KeyE') { if (words.up) { words.close(); return null; } return pressE(); }
       const k = padKey(code);
       if (k) words.press(k);
       return null;

@@ -7,7 +7,8 @@ import { ROOMS, roomWorld } from './rooms.js';
 import { LAB } from './ending.js';
 import { propModule, many } from './props.js';
 import { makeClock } from './clocks.js';
-import { writeBoard, plainDoor, shutter } from './joinery.js';
+import { writeBoard, staffBoard, plainDoor, shutter } from './joinery.js';
+import { STAFF } from './story.js';
 
 const COMPILE = 20000;   // ms: for a prop to be built, or the graphics made ready, at most
 const std = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...more });
@@ -98,7 +99,7 @@ const DRESS = {
   },
   lab({ add, scene, room, company }) {
     const { x, y, z, yaw } = room.list;
-    add(writeBoard(THREE, 1.5, 1, { ground: '#eef0ee', ink: '#20242b', size: 0.105, glow: 0.12, lines: ['STAFF', '', 'HAYASHI JUN          0412', 'MORI SAYO            1107', 'ONO TETSU             0903', 'KATO EMI               1520'] }), x, y, z, yaw, false);
+    add(staffBoard(THREE, room.list, STAFF), x, y, z, yaw, false);
     let up = false;   // whether it's standing there: then it's in your way
     return {
       story(story) { up = story.has('awake') && !company.busy; if (!company.busy) company.android.rest(scene, story.has('awake')); },

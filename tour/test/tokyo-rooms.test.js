@@ -94,3 +94,8 @@ test("the lanterns and the lamp that stood before the casino's door are moved al
   assert.ok(Math.abs(now[2].x - d.x) > 2.5);
   assert.equal(layMoved(rows, undefined), rows);
 });
+test("the staff list on the lab's wall can't be read from where you stand: E is for that (owner, 2026-12-27)", () => {
+  const { list, things } = ROOMS.lab, px = 1440 / (2 * Math.tan(Math.PI / 6));   // (px a m, 1 m off, on a big screen)
+  assert.ok((list.print * px) / 2.5 < 7, 'its print is too small'); assert.ok((list.heading * px) / 5 > 12, 'but you can see what it is');
+  assert.match(things.find((t) => t.id === 'list').prompt, /^Read/);
+});

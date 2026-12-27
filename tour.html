@@ -124,6 +124,15 @@
   #keypad output { grid-column: 1 / -1; background: #06120b; color: #8dffb0; font: bold 30px ui-monospace, Menlo, monospace; text-align: center; padding: 10px 0; border-radius: 5px; white-space: pre; }
   #keypad button { height: 52px; font: bold 21px ui-monospace, Menlo, monospace; color: #e6ebf2; background: #2a3038; border: 0; border-radius: 6px; cursor: pointer; }
   #keypad button:hover { background: #3a424d; }
+  /* the laboratory's staff list, held up to be read */
+  #sheet { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%) rotate(-1.2deg); display: none; pointer-events: none; background: #f3f1e8; color: #20242b;
+    padding: 26px 40px 30px; box-shadow: 0 14px 50px #000c; font: 21px/1.75 ui-monospace, Menlo, Consolas, monospace; }
+  #sheet.on { display: block; }
+  #sheet h2 { margin: 0 0 8px; padding-bottom: 8px; font-size: 32px; line-height: 1.2; text-align: center; letter-spacing: .12em; border-bottom: 2px solid #20242b; }
+  #sheet th { font-size: 13px; font-weight: normal; text-align: left; color: #5b606a; }
+  #sheet td { white-space: pre; }
+  #sheet :is(th, td):last-child { text-align: right; padding-left: 64px; }
+  @media (max-width: 480px) { #sheet { padding: 16px 20px; font-size: 16px; } #sheet :is(th, td):last-child { padding-left: 28px; } }
   body.away #title, body.away #corner, body.away #help, body.away #driver, body.away #map, body.away #event, body.away #toast { display: none; }
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column;
     background: #1b2430; font-size: 20px; gap: 8px; padding: 0 16px; text-align: center; }
@@ -152,6 +161,7 @@
 <div id="driver"><b id="spd">0</b><span>km/h</span><span id="thr">throttle 0%</span><span id="dist"></span></div>
 <div id="say" role="status"></div><ul id="items"></ul>
 <div id="keypad"><output></output><button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button data-key="back" aria-label="Rub out">⌫</button><button data-key="0">0</button><button data-key="close" aria-label="Close">✕</button></div>
+<div id="sheet"><h2>STAFF</h2><table><thead><tr><th>Name</th><th>Apartment</th></tr></thead><tbody></tbody></table></div>
 <div id="chill"></div><div id="veil"><p>The door is opening…</p></div>
 <div id="prompt"></div>
 <div id="stick" aria-label="Joystick: push up to walk or run, to the side to turn"><span></span></div>

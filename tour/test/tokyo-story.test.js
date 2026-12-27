@@ -1,7 +1,7 @@
 // Tokyo's story (tour/tokyo/story.js): what can be found, in what order, and that nobody gets stuck.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeStory, readSaved, CODE, FACTS } from '../tokyo/story.js';
+import { makeStory, readSaved, CODE, FACTS, STAFF } from '../tokyo/story.js';
 
 const MOVES = ['garage', 'badge', 'list', 'android', 'dinner', 'picture', 'flatDoor', 'ticket', 'locker'].map((a) => (s) => s.do(a));
 MOVES.push((s) => s.do('keypad', CODE));
@@ -119,4 +119,9 @@ test('home again: only that is remembered, and it can all be played afresh; an a
   assert.deepEqual(s.save(), { done: true }); assert.deepEqual(s.items, []); assert.ok(kept.length);
   assert.equal(s.do('keypad', '307').got, 'power');
   assert.ok(makeStory({ awake: true }).has('power'));
+});
+test("the staff list has the name on the badge, and beside it the apartment that's hers", () => {
+  const s = makeStory(), badge = s.do('badge').text, own = STAFF.filter(([name]) => badge.includes(name));
+  assert.equal(STAFF.length, 4); assert.equal(own.length, 1); assert.ok(s.do('list').text.includes(own[0][1]));
+  assert.equal(new Set(STAFF.map(([, flat]) => flat)).size, 4);
 });

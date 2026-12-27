@@ -4,6 +4,8 @@
 export const CODE = '307';   // the slot machine's keypad: the time on every clock (clocks.js)
 export const FACTS = ['garage', 'name', 'list', 'ticket', 'card', 'power', 'awake', 'done'];   // (awake: the android; done: you've been home by the roof)
 const NAME = 'MORI SAYO', FLAT = '1107', LOCKER = 7;
+// who works at the laboratory, and the apartment each has at the residence: on its wall (room.js), and held up to be read (words.js)
+export const STAFF = [['HAYASHI JUN', '0412'], [NAME, FLAT], ['ONO TETSU', '0903'], ['KATO EMI', '1520']];
 // (the android's: it speaks as they do in Shakespeare's plays: ending.js)
 export const NEEDS_CARD = 'The garage wanteth an access card. Seek it in the coin lockers, hard by the station.';
 export const ITEMS = { ticket: 'Locker ticket', card: 'Access card', power: 'Power unit' };

@@ -75,7 +75,7 @@ export const ROOMS = {
       { id: 'badge', do: 'badge', x: 5, z: 2, r: 1.1, prompt: 'Look at the badge' },
       { id: 'list', do: 'list', x: -2.2, z: -4.7, r: 1.4, prompt: 'Read the staff list' },
     ],
-    list: { x: -2.2, y: 1.65, z: -4.97, yaw: 0 },
+    list: { x: -2.2, y: 1.6, z: -4.99, yaw: 0, print: 0.011, heading: 0.075 },   // (m: letters too small to read from where you stand; what it is, you can see)
     clock: { x: 0, y: 2.7, z: -4.96, yaw: 0 },
   },
   // MORI SAYO's flat: left in the middle of dinner

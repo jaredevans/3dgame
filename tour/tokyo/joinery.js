@@ -15,6 +15,24 @@ export function writeBoard(THREE, w, h, { ground, ink, size, glow = 0, lines }) 
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: glow, roughness: 0.8 }));
 }
 
+// the staff list: a sheet of paper pinned to a cork board, looking out along +z, its back at the origin
+export function staffBoard(THREE, { print, heading }, staff) {
+  const W = 0.44, H = 0.6, K = 1700, cv = document.createElement('canvas'), c = cv.getContext('2d'), g = new THREE.Group();
+  cv.width = W * K; cv.height = H * K;
+  const line = (text, size, x, y, align = 'left') => { c.font = `${size > 0.02 ? 'bold ' : ''}${Math.round(size * K)}px ui-monospace, Menlo, Consolas, monospace`; c.textAlign = align; c.fillText(text, x * K, y * K); };
+  c.fillStyle = '#f3f1e8'; c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = '#20242b'; line('STAFF', heading, W / 2, 0.13, 'center'); c.fillRect(0.05 * K, 0.165 * K, (W - 0.1) * K, 3);
+  staff.forEach(([name, flat], i) => { const y = 0.215 + i * 0.036; line(name, print, 0.07, y); line(flat, print, W - 0.07, y, 'right'); });
+  const map = new THREE.CanvasTexture(cv);
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const box = (w, h, d, x, y, z, mat) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ roughness: 0.9, ...mat })); b.position.set(x, y, z); g.add(b); };
+  box(1.06, 0.82, 0.03, 0, 0, 0.015, { color: '#5d4a36' }); box(0.98, 0.74, 0.01, 0, 0, 0.031, { color: '#a9835a' });
+  const paper = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.12, roughness: 0.8 }));
+  paper.position.z = 0.04; g.add(paper);
+  box(0.022, 0.022, 0.015, 0, H / 2 - 0.025, 0.045, { color: '#c33a2e' });
+  return g;
+}
+
 // a door in a wall, looking out along +z, its foot at the origin
 export function plainDoor(THREE, colour = '#5a4a3c', lit = 0) {   // lit: how far it's seen in the dark
   const g = new THREE.Group(), m = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...more });

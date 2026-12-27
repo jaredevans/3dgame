@@ -436,3 +436,13 @@ test('Tokyo: each of her screens is drawn as often as guide.js says, by what it 
   assert.match(s, /it\.due \+= dt \* paintRate\(\{ near, d: b\.d, time: it\.time \}\);/);
   assert.match(s, /const pose = it\.pose\([^;]*\);\s*it\.time = pose\.time;\s*if \(draw\(it\.map\.image\.data, pose\)\)/);
 });
+test('Tokyo: E holds the staff list up to be read; E, Esc or walking away puts it down', () => {
+  const index = read('tokyo/index.js'), words = read('tokyo/words.js'), html = read('../tour.html');
+  assert.match(html, /<div id="sheet"/); assert.match(html, /#sheet\.on \{ display: block; \}/);
+  assert.match(words, /STAFF\.map\(/); assert.match(read('tokyo/room.js'), /staffBoard\(THREE, room\.list, STAFF\)/);
+  assert.match(index, /t\.do === 'list'\) \{ use\('list'\); words\.open\('list'\); \}/);
+  assert.match(index, /if \(words\.up && thing\(\)\?\.do !== words\.up\) words\.close\(\);/);
+  assert.match(index, /if \(code === 'KeyE'\) \{ if \(words\.up\) \{ words\.close\(\); return null; \} return pressE\(\); \}/);
+  assert.match(index, /if \(words\.up === 'list'\) return 'Put it down \(E\)';/);   // (a phone has only that to tap)
+  assert.match(words, /if \(key === 'close'\) return void words\.close\(\);/);
+});
