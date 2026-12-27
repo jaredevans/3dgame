@@ -2,7 +2,7 @@
 // to almost nothing round you, and gathers again behind you, facing you. The rules are pure; THREE is handed to makeGhosts.
 const FAR = 2, SOLID = 0.55, FAINT = 0.06;   // m from you where it begins to thin; how solid it looks from there, and at 0
 const IN = 0.45, OUT = 0.7;                  // m: in it; and out of it again
-const HOW_MANY = 24, PALE = '#b9c8e6';
+const HOW_MANY = 24, PALE = '#b9c8e6', GLOW = 0.16;   // (a little light of their own, to be seen by at night)
 
 export function thin(d) {
   const k = Math.min(1, Math.max(0, d / FAR));
@@ -30,17 +30,19 @@ export async function makeGhosts(THREE, people, from, animate) {
     const anim = await animate(object, { clips: ['Walk'] }).catch(() => null);
     anim?.play('Walk', { fade: 0 });
     anim?.update(0.15 + ((i * 0.37) % 1));   // each stopped at a moment of its own
-    list.push({ object, meshes: ghostly(THREE, object), state: {}, solid: SOLID });
+    list.push({ object, materials: ghostly(THREE, object), state: {}, seen: null });
   }));
   return {
     list,
-    // a frame, you being at p -> how far into one you are, 0..1
-    update(p) {
+    // a frame, you being at p, and the sky's light `sky` (0..1: in the black before it comes, they can't be seen) -> how far
+    // into one you are, 0..1
+    update(p, sky = 1) {
       let nearest = Infinity;
       for (const g of list) {
         const at = g.object.position, d = Math.hypot(p.x - at.x, p.z - at.z), solid = thin(d);
         nearest = Math.min(nearest, d);
-        if (solid !== g.solid) { g.solid = solid; for (const m of g.meshes) m.opacity = solid; }
+        const seen = solid * sky;
+        if (seen !== g.seen) { g.seen = seen; for (const m of g.materials) { m.opacity = seen; if (m.emissive) m.emissiveIntensity = GLOW * sky; } }
         if (walkedThrough(g.state, at, p)) g.object.rotation.y = Math.atan2(p.x - at.x, p.z - at.z);
       }
       return Math.max(0, 1 - nearest);
@@ -59,7 +61,6 @@ function ghostly(THREE, object) {
       c.color?.lerp(pale, 0.55);
       c.emissive?.set(PALE);
       Object.assign(c, { transparent: true, opacity: SOLID, depthWrite: false, depthFunc: THREE.LessEqualDepth });
-      if (c.emissive) c.emissiveIntensity = 0.16;   // (seen in the dark)
       made.set(m, c);
     }
     return made.get(m);
