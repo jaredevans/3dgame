@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { quietToNonIndexed } from './three-guards.js';
-import { KITS, ACCOUNT_CDN, loadError } from './config.js';
+import { KITS, ACCOUNT_CDN, START_AT_DOOR, loadError } from './config.js';
 import { kitModule, part, cdnPart, setLoading, showLoadError, hideLoading, forgetPending } from './parts.js';
 import { LEGS, PLACES, RING, FEATURES, worldTerrain, legRoute, laneOf, SEA_LEVEL, COACH_ROAD_LEG, stationSpot } from './world-data.js';
 import { departureFor, departureSign, rideSign, pointer } from './wayfinding.js';
@@ -1054,6 +1054,17 @@ async function boot() {
     closeTeleportList();
     if (mapView.open) mapView.close();
   }
+  // the tour started at the door (START_AT_DOOR), once the City's in: out of the cab as E does it, and set down before it
+  let toTheDoor = START_AT_DOOR;
+  function startAtDoor() {
+    if (state.mode !== 'drive' || auto.on || Math.abs(drive.v) > 0.05) { toTheDoor = false; return; }   // (you've begun otherwise)
+    if (!places.city || !stopHere()) return;
+    toTheDoor = false;
+    getOut();
+    if (state.place !== 'city') return;
+    const { x, z, yaw } = doorSpot(), at = { x: x + Math.sin(yaw) * 1.4, z: z + Math.cos(yaw) * 1.4 };
+    player.enter(at.x, at.z, yaw + Math.PI, walkWorld().heightAt(at.x, at.z));
+  }
   // a frame there: only its own world moves and is drawn
   function tokyoFrame(dt) {
     showStick();
@@ -1513,6 +1524,7 @@ async function boot() {
     fit();
     trip.step(dt);
     document.body.classList.toggle('opening', trip.phase === 'loading' || (away() && tokyo.opening));
+    if (toTheDoor) startAtDoor();
     if (away()) return void tokyoFrame(dt);   // (the tour stands still)
     if (tp.active) teleportStep(dt);   // (auto mode waits meanwhile)
     else if (auto.on) autoStep(dt);

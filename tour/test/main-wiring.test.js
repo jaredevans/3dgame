@@ -328,3 +328,9 @@ test("Tokyo: what was said in one place isn't still up in the next", () => {
 test('Tokyo: each room gets an entrance in the street, lit with the rest', () => {
   assert.match(read('tokyo/index.js'), /Object\.values\(ROOMS\)\.map\(\(\{ door, sign \}\) => \{[\s\S]*?entrance\(THREE, sign\)/);
 });
+test("starting at the City's door is this machine's own setting: off unless tour/local.js asks, and never on the published site", () => {
+  assert.match(read('config.js'), /export const START_AT_DOOR = local\.startAtDoor === true;/);
+  assert.match(src, /let toTheDoor = START_AT_DOOR;/);
+  assert.match(src.match(/function startAtDoor\(\) \{[\s\S]*?\n  \}/)?.[0] ?? '', /toTheDoor = false;[\s\S]*getOut\(\);[\s\S]*player\.enter\(/);
+  assert.doesNotMatch(readFileSync(new URL('../../.github/workflows/pages.yml', import.meta.url), 'utf8'), /startAtDoor/);
+});

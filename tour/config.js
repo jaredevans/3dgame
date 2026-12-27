@@ -44,6 +44,8 @@ export function resolveKitCdn(search, { accountCdn = null, kits = null } = {}) {
 const SEARCH = globalThis.location?.search ?? '';
 export const KIT_CDN = resolveKitCdn(SEARCH, local);
 // the link itself, wherever the tour's own kits come from, or null: for a kit that's only ever built from there (tokyo/)
+// (this machine's own, for trying what's behind the City's door: the tour starts you there, on foot)
+export const START_AT_DOOR = local.startAtDoor === true;
 export const ACCOUNT_CDN = local.accountCdn ? slash(local.accountCdn) : null;
 if (!KIT_CDN && (new URLSearchParams(SEARCH).get('kits') === 'cdn' || local.kits === 'cdn')) {
   console.warn('kits from the CDN need an account CDN link in tour/local.js: using ./kits/');

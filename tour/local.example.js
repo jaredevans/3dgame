@@ -3,5 +3,6 @@
 // account: keep it in tour/local.js, never in a committed file.
 export default {
   // kits: 'cdn',   // build the kits from the account CDN too, as the published site does (no kits/ folder needed)
+  // startAtDoor: true,   // start on foot at the door in Downtown City, not in the cab
   accountCdn: 'https://polyfork.dev/c/<your-cdn-token>/',
 };
