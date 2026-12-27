@@ -159,7 +159,14 @@ test('jsonWithin: a JSON fetch that hangs is a timeout (and aborted), so firstOf
   assert.deepEqual(tried, ['https://hung/a.json', 'https://ok/a.json', 'https://ok/b.json']);
 });
 
-test('a place is built in HD only if ?hdplace= names it (or all), and only while HD is on', () => {
+test('the Futuristic place is built in HD (owner, 2026-12-26), unless ?hdplace=none or HD is off', () => {
+  assert.equal(hdPlaceOn('future', '', true), true);
+  assert.equal(hdPlaceOn('future', '?hdplace=ocean', true), true, 'another asked for as well');
+  assert.equal(hdPlaceOn('future', '?hdplace=none', true), false);
+  assert.equal(hdPlaceOn('future', '', false), false, 'HD off');
+});
+
+test('any other place is built in HD only if ?hdplace= names it (or all), and only while HD is on', () => {
   assert.equal(hdPlaceOn('ocean', '', true), false, 'not asked for');
   assert.equal(hdPlaceOn('ocean', '?hdplace=ocean', true), true);
   assert.equal(hdPlaceOn('city', '?hdplace=ocean', true), false);

@@ -15,11 +15,13 @@ export function hdOn(search, bases) {
   return isAccountCdn(bases?.[0]);
 }
 
-// whether the place `id` is built from its kit's HD editions: only if ?hdplace= names it (ocean, or several, or all), while
-// HD is on. (A trial, 2026-12-26: they are about three times the triangles, in many more materials.)
+// whether the place `id` is built from its kit's HD editions, while HD is on: those of HD_PLACES (owner, 2026-12-26), and
+// any ?hdplace= names (ocean, or several, or all); ?hdplace=none for none, to compare. (About three times the triangles,
+// in many more materials.)
+export const HD_PLACES = ['future'];
 export function hdPlaceOn(id, search, on) {
   const asked = (new URLSearchParams(search).get('hdplace') ?? '').split(',');
-  return !!on && (asked.includes(id) || asked.includes('all'));
+  return !!on && !asked.includes('none') && (HD_PLACES.includes(id) || asked.includes(id) || asked.includes('all'));
 }
 
 // the HD modules of a kit's parts `keys`, for those its layout on the account CDN says have an HD edition (parts: that

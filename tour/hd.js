@@ -60,7 +60,7 @@ export function hdFailed(key, err) {
   warnFlat(err?.timeout ? 'editions (the account CDN did not answer)' : `edition of the ${key}`, err);
 }
 
-// ---- a place built from its kit's HD editions (?hdplace=, a trial) ----
+// ---- a place built from its kit's HD editions (hd-switch.js HD_PLACES, ?hdplace=) ----
 // Each part's HD module is loaded here, and the kit's buildKit is given its URL in place of the flat one's (places.js).
 // (Not buildKit's own edition: 'hd': that needs terrain-hd.mjs, which Polyfork's CDN doesn't serve, so the ground stays
 // the kit's own.) A part with no HD edition, or whose module doesn't load in time, is flat.
