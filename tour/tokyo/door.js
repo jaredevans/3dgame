@@ -19,3 +19,53 @@ export function buildDoor(THREE) {
   g.add(spill);
   return g;
 }
+
+// where it is: in the City kit's own frame, in the blank side wall of a walk-up on the east street, looking out over the
+// street; and how close you must be to it (m)
+export const DOOR = { x: 56, z: 16, yaw: Math.PI / 2, reach: 1.6 };
+
+// whether you (p) are at a door standing at spot { x, z, yaw }: in front of it, close to
+export function atDoor(p, spot) {
+  const dx = p.x - spot.x, dz = p.z - spot.z, sin = Math.sin(spot.yaw), cos = Math.cos(spot.yaw);
+  const out = dx * sin + dz * cos, along = dx * cos - dz * sin;
+  return out > 0 && out <= DOOR.reach && Math.abs(along) <= 0.9;
+}
+
+// where you stand coming back through it, and the way you face: before it, along its wall. (Facing out from it, the camera
+// behind you would be inside the building)
+export const backAt = ({ x, z, yaw }) => ({ x: x + Math.sin(yaw) * 1.2, z: z + Math.cos(yaw) * 1.2, yaw: yaw + Math.PI / 2 });
+
+// The trip through it and back: a black veil closes, the other world is loaded behind it (once: kept for the next trip,
+// unless it failed or never answered), and it opens there; the same coming home, with nothing to load.
+//   phase: 'home' -> 'closing' -> 'loading' -> 'away' -> 'returning' -> 'home'
+// load() -> a promise of the world; veil(k): how far closed it is, 0..1; onAway(world), onHome(), onFail(err): called with
+// it closed. patience: s to wait for a load
+const VEIL = 0.6;   // s to close, or open
+export function makeTrip({ load, veil, onAway, onHome, onFail, patience = 90 }) {
+  let phase = 'home', shut = 0, loading = null, got = null, waited = 0;
+  const move = (to, dt) => {
+    const next = to > shut ? Math.min(to, shut + dt / VEIL) : Math.max(to, shut - dt / VEIL);
+    if (next !== shut) { shut = next; veil(shut); }
+    return shut === to;
+  };
+  const fail = (err) => { loading = got = null; phase = 'home'; onFail(err); };
+  const ask = () => {
+    const mine = loading = load();
+    mine.then((world) => { if (loading === mine) got = { world }; }, (err) => { if (loading === mine) got = { err }; });
+  };
+  return {
+    get phase() { return phase; },
+    start() { if (phase !== 'home') return false; phase = 'closing'; waited = 0; return true; },
+    leave() { if (phase !== 'away') return false; phase = 'returning'; return true; },
+    step(dt) {
+      if (phase === 'closing') { if (move(1, dt)) { phase = 'loading'; if (!loading) ask(); } }
+      else if (phase === 'loading') {
+        waited += dt;
+        if (got?.err) fail(got.err);
+        else if (got) { phase = 'away'; onAway(got.world); }
+        else if (waited > patience) fail(new Error('it never answered'));
+      } else if (phase === 'returning') { if (move(1, dt)) { phase = 'home'; onHome(); } }
+      else move(0, dt);
+    },
+  };
+}

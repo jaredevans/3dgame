@@ -46,3 +46,7 @@ export function footCamera(p, view, groundAt = () => -Infinity) {
   pos.y = Math.max(pos.y, groundAt(pos.x, pos.z) + 0.4);
   return { pos, target };
 }
+
+// how much further up to tilt the camera (rad) to look up as far as the view's pitch asks: near the ground the ground stops
+// it going lower, and it looks up less than that (now: how far up it does look)
+export const tiltUp = (pitch, now) => (pitch > 0 ? Math.max(0, pitch - now) : 0);

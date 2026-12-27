@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { quietToNonIndexed } from './three-guards.js';
-import { KITS, loadError } from './config.js';
+import { KITS, ACCOUNT_CDN, loadError } from './config.js';
 import { kitModule, part, cdnPart, setLoading, showLoadError, hideLoading, forgetPending } from './parts.js';
 import { LEGS, PLACES, RING, FEATURES, worldTerrain, legRoute, laneOf, SEA_LEVEL, COACH_ROAD_LEG, stationSpot } from './world-data.js';
 import { departureFor, departureSign, rideSign, pointer } from './wayfinding.js';
@@ -55,6 +55,7 @@ import { RIDE_LEGS, RIDE_LAND, rideFor, rideLegEvents, rideLand, placeFarTrains 
 import { nearRide, makeRideRunner, parkVehicle, vehicleFoot, RIDE_REACH } from './ride-run.js';
 import { RIDE_BUILDERS } from './rides/index.js';
 import { roadJob, roadMesh } from './rides/road-mesh.js';
+import { DOOR, atDoor, backAt, buildDoor, makeTrip } from './tokyo/door.js';
 
 // each train spec's cab, made for its leading vehicle (a steam cab is measured per locomotive model)
 const CABS = {
@@ -92,9 +93,12 @@ async function boot() {
   function fit() {
     if (renderer.domElement.width === Math.floor(innerWidth * renderer.getPixelRatio()) && renderer.domElement.height === Math.floor(innerHeight * renderer.getPixelRatio())) return;
     camera.aspect = innerWidth / Math.max(1, innerHeight); camera.updateProjectionMatrix();
+    tokyo?.resize(innerWidth, innerHeight);
     renderer.setSize(innerWidth, innerHeight);
   }
   addEventListener('resize', fit);
+  let tokyo = null;   // the other Tokyo (tokyo/index.js), once its door has been opened
+  let away = () => false;   // whether you're there (set with its door, below)
   // a new thing made ready to draw before it is first seen, so no frame waits on it: its shader programs compiled
   // against the scene (its lights, fog and shadows), off the main thread where the browser can
   // (KHR_parallel_shader_compile); then drawn once, whole and unculled (its hidden parts too: a place's lamp pools, lit
@@ -138,7 +142,7 @@ async function boot() {
     }
   };
   // (and the sound quiet while it's hidden: audio.js hideSound)
-  document.addEventListener('visibilitychange', () => { hideSound(document.hidden); if (document.hidden) drawWaiting(); });
+  document.addEventListener('visibilitychange', () => { if (!away()) hideSound(document.hidden); if (document.hidden) drawWaiting(); });
   // the shared shadow-depth material's programs, one for each way a caster's shadow can differ: its side; plain,
   // instanced or skinned; clipped (a cab's shell) or not; textured or not. three.js picks a new one only when a caster
   // is instanced, skinned or clipped where the one before it wasn't, not for its side, so which ones a frame needs
@@ -232,6 +236,7 @@ async function boot() {
     // the build), the build goes on only if it may land at that moment; else it's dropped, to be built at the next
     // standstill (its modules are all in by then)
     const place = await buildPlace(id, { onProgress: () => { ctx.progress(); ctx.landNow(); } });
+    if (id === 'city') place.group.add(cityDoor(place));
     const mine = {}, shown = [place.group];   // its stations; what's hidden until its programs are ready
     const thing = { dispose() {
       unload.add(...Object.values(mine).map((t) => t.group));
@@ -988,6 +993,59 @@ async function boot() {
     if (r.done && auto.on) autoLog('landed', { place: state.place });
   }
 
+  // ---- the door in Downtown City that nothing mentions, and the other Tokyo behind it (tokyo/; owner, 2026-12-27) ----
+  // You go through behind a black veil. There, that world has the frame to itself (tokyoFrame), and the tour stands still
+  // as it was left; coming back, you're in front of the door again.
+  function cityDoor(place) {
+    const door = buildDoor(THREE);
+    door.position.set(DOOR.x, place.groundAt(...place.toWorld(DOOR.x + 1, DOOR.z)) - place.def.y, DOOR.z);
+    door.rotation.y = DOOR.yaw;
+    return door;
+  }
+  const doorSpot = () => { const [x, z] = places.city.toWorld(DOOR.x, DOOR.z); return { x, z, yaw: PLACES.city.rot + DOOR.yaw }; };
+  const trip = makeTrip({
+    load: () => import('./tokyo/index.js').then((m) => m.makeTokyo({ renderer, dom: renderer.domElement })),
+    veil: (k) => { $('veil').style.opacity = k; },
+    onAway(world) {
+      tokyo = world;
+      hideSound(true);
+      keys.ignoreHeld(); stick.reset();   // (what's held down doesn't walk you on in there)
+      player.exit();
+      document.body.classList.add('away');
+      tokyo.resize(innerWidth, innerHeight);
+      tokyo.enter();
+    },
+    onHome() {
+      tokyo.leave();
+      document.body.classList.remove('away');
+      $('chill').style.opacity = 0;
+      const { x, z, yaw } = backAt(doorSpot());
+      player.enter(x, z, yaw, walkWorld().heightAt(x, z));
+      keys.ignoreHeld(); stick.reset();
+      hideSound(document.hidden);
+    },
+    onFail(err) {
+      console.error(err);
+      $('toast').textContent = "The door won't open"; toastLeft = 3;
+    },
+  });
+  away = () => trip.phase === 'away' || trip.phase === 'returning';
+  const atTheDoor = () => state.mode === 'foot' && state.place === 'city' && !!places.city && !auto.on && !tp.active && atDoor(player.state, doorSpot());
+  function openDoor() {
+    if (!ACCOUNT_CDN || !trip.start()) return;
+    closeTeleportList();
+    if (mapView.open) mapView.close();
+  }
+  // a frame there: only its own world moves and is drawn
+  function tokyoFrame(dt) {
+    showStick();
+    tokyo.frame(dt, trip.phase === 'away' ? footInput() : STILL_KEYS);
+    const prompt = trip.phase === 'away' ? tokyo.prompt() : '';
+    $('prompt').textContent = prompt;
+    $('prompt').classList.toggle('on', !!prompt);
+    $('chill').style.opacity = tokyo.chill * 0.35;
+  }
+
   const keys = makeKeys();
   let throttleSteps = 0;
   // E: get out at a platform you've stopped at, or board the train you're beside, or take the ride you're beside (a
@@ -999,6 +1057,7 @@ async function boot() {
     else if (state.mode === 'foot') {
       const w = boardable();
       if (w && ready(w.leg)) board(w);
+      else if (!w && atTheDoor()) openDoor();
       else if (!w && !auto.on) { const r = rideNear(); if (r && rideReady(r.leg)) takeRide(r.leg); }
     }
   }
@@ -1013,6 +1072,11 @@ async function boot() {
     if (e.repeat && !/Arrow|Key[WS]/.test(e.code)) return;
     keys.down(e.code);
     if (e.code === 'Space') e.preventDefault();
+    // through the door, or on the way: nothing of the tour's answers
+    if (trip.phase !== 'home') {
+      if (e.code === 'KeyE' && trip.phase === 'away' && tokyo.pressE() === 'home') trip.leave();
+      return;
+    }
     if (e.code === 'KeyM') { mapView.toggle(); drawMap(); return; }
     // T: the teleport list (on foot, or in the cab standing still), T again to close it; a number picks a place. Esc
     // or T, till you've been moved, takes you back where you stood. (Esc with the map open only closes the map: a second
@@ -1265,7 +1329,8 @@ async function boot() {
       } else {
         // by a ride: the same wait as the train's, and its own kit
         const r = rideNear();
-        if (r) prompt = rideReady(r.leg) ? `Take the ${r.name} to ${PLACES[r.to].name} (E)` : `Getting the ${r.name} ready…`;
+        if (atTheDoor()) prompt = !ACCOUNT_CDN ? 'Locked' : document.body.classList.contains('touch') ? 'Open the door (best played on a computer)' : 'Open the door (E)';
+        else if (r) prompt = rideReady(r.leg) ? `Take the ${r.name} to ${PLACES[r.to].name} (E)` : `Getting the ${r.name} ready…`;
       }
       // which way the departures are from you, relative to the way the camera looks (the way you see the town)
       camera.getWorldDirection(lookDir);
@@ -1274,7 +1339,7 @@ async function boot() {
       const way = w?.leg === d.leg ? 'here' : `${to.arrow} ${distance(to.metres)}`;
       $('mode').textContent = `On foot in ${PLACES[state.place].name} · Departures ${way}${busy() ? ' · getting the next towns ready' : ''}`;
     }
-    if (tp.active) prompt = '';   // (teleporting: nothing to do meanwhile)
+    if (tp.active || trip.phase !== 'home') prompt = '';   // (teleporting, or going through the door: nothing to do meanwhile)
     $('prompt').textContent = prompt;
     $('prompt').classList.toggle('on', !!prompt);
     auto.messageLeft = Math.max(0, auto.messageLeft - dt);
@@ -1304,6 +1369,7 @@ async function boot() {
   window.__tour = { scene, camera, renderer, look, terrain, routes, controls, PLACES, THREE };
   Object.assign(window.__tour, { builders, slow, slicer, drive, player, views, places, termini, skyDome, skyAt, streamer, journey, fleet, frame, seamCheck: (id) => seamCheck(places[id], terrain), snap, land, landBoot, landTimes, landFrames, buildLeg, legRoute });
   Object.defineProperties(window.__tour, {
+    tokyo: { get: () => tokyo }, trip: { get: () => trip },
     // the run you're on, with Phase 1's limits and originPlatform alongside it
     run: { get: () => ({ ...run, limits: fleet.trains[run.leg]?.limits, originPlatform: run.origin.platform }) }, mode: { get: () => state.mode }, state: { get: () => state }, train: { get: () => train.model },
     pendingTurn: { get: () => pendingTurn }, arr: { get: () => arr }, mayLand: { get: () => mayLand },
@@ -1427,6 +1493,8 @@ async function boot() {
     // walker clamp to that too, so the train never jumps further than v x 0.1 s
     dt = Math.min(dt, 0.1);
     fit();
+    trip.step(dt);
+    if (away()) return void tokyoFrame(dt);   // (the tour stands still)
     if (tp.active) teleportStep(dt);   // (auto mode waits meanwhile)
     else if (auto.on) autoStep(dt);
     if (tpListOpen && !tpCan()) closeTeleportList();   // (the train moved off)
@@ -1461,6 +1529,7 @@ async function boot() {
     showStick();
     if (controls) controls.update();
     else if (state.mode === 'foot' && tp.active) player.update(dt, STILL_KEYS, walkWorld());   // standing still while you fizz
+    else if (state.mode === 'foot' && trip.phase !== 'home') player.update(dt, STILL_KEYS, walkWorld());   // or the veil closes
     else if (state.mode === 'foot') player.update(dt, auto.on ? auto.keys : footInput(), walkWorld());
     else if (state.mode === 'ride') views.update(dt, runner.train, rideViewContext(dt));
     else views.update(dt, train.model, viewContext(dt));

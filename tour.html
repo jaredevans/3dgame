@@ -98,6 +98,12 @@
   @keyframes beam-rise-b { from { background-position: 11px 7px, 3px 31px; } to { background-position: 11px -40px, 3px -36px; } }
   @keyframes beam-twinkle { from { opacity: .25; } to { opacity: .85; } }
   #beam span { position: relative; z-index: 1; }
+  /* the door in the City: the veil you go through behind, the cold of walking through a ghost, and there, none of the tour's
+     own panels */
+  #veil, #chill { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
+  #veil { background: #000; }
+  #chill { background: radial-gradient(circle, #dfe9ff55 0%, #b9c8e6 100%); }
+  body.away #title, body.away #corner, body.away #help, body.away #driver, body.away #map, body.away #event, body.away #toast { display: none; }
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column;
     background: #1b2430; font-size: 20px; gap: 8px; padding: 0 16px; text-align: center; }
   #loading small { opacity: .7; font-size: 14px; max-width: 720px; }
@@ -123,6 +129,7 @@
 </div>
 <canvas id="map"></canvas>
 <div id="driver"><b id="spd">0</b><span>km/h</span><span id="thr">throttle 0%</span><span id="dist"></span></div>
+<div id="chill"></div><div id="veil"></div>
 <div id="prompt"></div>
 <div id="stick" aria-label="Joystick: push up to walk or run, to the side to turn"><span></span></div>
 <div id="toast"></div>

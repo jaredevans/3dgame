@@ -242,3 +242,17 @@ test('main.js keeps each always actor\'s ride frame, not a new one a frame', () 
   assert.equal((rideBranch.match(/\{ front:/g) ?? []).length, 1, 'its train made more than once');
   assert.match(src, /rideLeg\.on = rideLeg\.track\.step\(rideLegAt\);/);
 });
+
+// the other Tokyo (tokyo/): nothing of its world is loaded before its door is opened, so the tour starts no slower; while
+// you're there the tour stands still; and auto mode never opens the door
+test("main.js: Tokyo's world is imported only as its door opens, and the tour stands still meanwhile", () => {
+  assert.doesNotMatch(src, /^import[^;]*tokyo\/index\.js/m);
+  assert.match(src, /import\('\.\/tokyo\/index\.js'\)/);
+  const step = src.match(/function frameStep\(dt\) \{[\s\S]*?if \(tp\.active\) teleportStep/);
+  assert.ok(step, 'no frameStep()');
+  assert.match(step[0], /if \(away\(\)\) return void tokyoFrame\(dt\);/);
+  const near = src.match(/const atTheDoor = \(\) => [^;]*;/);
+  assert.ok(near, 'no atTheDoor');
+  assert.match(near[0], /!auto\.on/);
+  assert.match(src, /if \(!away\(\)\) hideSound\(document\.hidden\)/);
+});

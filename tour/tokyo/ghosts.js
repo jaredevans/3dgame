@@ -2,7 +2,7 @@
 // to almost nothing round you, and gathers again behind you, facing you. The rules are pure; THREE is handed to makeGhosts.
 const FAR = 2, SOLID = 0.55, FAINT = 0.06;   // m from you where it begins to thin; how solid it looks from there, and at 0
 const IN = 0.45, OUT = 0.7;                  // m: in it; and out of it again
-const HOW_MANY = 24, PALE = '#b9c8e6', GLOW = 0.16;   // (a little light of their own, to be seen by at night)
+const HOW_MANY = 24, PALE = '#b9c8e6', GLOW = 0.5;   // (a little light of their own, to be seen by at night)
 
 export function thin(d) {
   const k = Math.min(1, Math.max(0, d / FAR));

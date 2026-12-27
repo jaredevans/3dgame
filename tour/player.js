@@ -52,6 +52,7 @@ export async function makePlayer(scene, camera, dom, look) {
   };
   return {
     state,
+    get view() { return view; },   // where the camera looks from: { yaw, pitch }
     // (pitch: the view's to begin with; it swings back to the usual one as soon as you move)
     enter(x, z, yaw, y, pitch = FOOT_VIEW.pitch) {
       Object.assign(state, { x, z, yaw, y, on: true });

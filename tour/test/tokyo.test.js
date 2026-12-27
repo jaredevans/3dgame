@@ -7,6 +7,8 @@ import { litAt, patchGlow, makeGlow, ALL } from '../tokyo/glow.js';
 import { ARRIVAL, arrivalAt } from '../tokyo/arrival.js';
 import { clockAngles } from '../tokyo/clocks.js';
 import { thin, walkedThrough, nearestOf } from '../tokyo/ghosts.js';
+import { atDoor, backAt, makeTrip } from '../tokyo/door.js';
+import { FOOT_VIEW, footCamera, tiltUp } from '../foot-view.js';
 import { PLACES } from '../world-data.js';
 import { hdPlaceOn } from '../hd-switch.js';
 import { kitUrl } from '../config.js';
@@ -16,7 +18,7 @@ test('Tokyo is not on the ring', () => {
   assert.equal(TOKYO.id, 'tokyo');
   assert.equal(TOKYO.kit, 'contemporary-tokyo-downtown-da1b75');
   assert.deepEqual(TOKYO.rows, { 'glass-office-tower': { crown: 'flat' } });   // room to land on its roof (stage 4)
-  assert.deepEqual(TOKYO.arrive, { x: 4, z: 12, yaw: Math.PI });               // the crossing, facing the glass tower
+  assert.deepEqual(TOKYO.arrive, { x: 4, z: 12, yaw: Math.PI, pitch: 0.42 });               // the crossing, facing the glass tower
   assert.equal(PEOPLE.length, 7);
   for (const k of PEOPLE) assert.ok(TOKYO.passable.includes(k) && TOKYO.build.keep.includes(k), k);
 });
@@ -135,4 +137,71 @@ test("you walk on the kit's paving only, at its level", () => {
   assert.equal(w.inBounds(12, 0), false);
   assert.equal(w.heightAt(5, 0), 0.05);
   assert.equal(w.blocked(-1, 0, 0.35), 'wall');
+});
+
+// ---- the door in Downtown City, and the trip through it (door.js) ----
+test("you're at the door from in front of it, close to", () => {
+  const spot = { x: 184, z: -58, yaw: Math.PI / 2 };   // looking out along +x
+  assert.equal(atDoor({ x: 185.2, z: -58 }, spot), true);
+  assert.equal(atDoor({ x: 186, z: -58 }, spot), false, '2 m off');
+  assert.equal(atDoor({ x: 183, z: -58 }, spot), false, 'behind the wall');
+  assert.equal(atDoor({ x: 185, z: -56.5 }, spot), false, 'along the wall');
+});
+const settle = () => new Promise((r) => setTimeout(r));
+function trip(load, more = {}) {
+  const log = [], seen = [], t = makeTrip({ load, veil: (k) => seen.push(k), onAway: () => log.push('away'), onHome: () => log.push('home'), onFail: () => log.push('fail'), ...more });
+  const run = async (s) => { for (let k = 0; k < s * 60; k++) t.step(1 / 60); await settle(); for (let k = 0; k < 60; k++) t.step(1 / 60); };
+  return { t, log, seen, run };
+}
+test('E again while it loads does nothing: one trip', async () => {
+  let loads = 0; const { t, log, run } = trip(async () => { loads++; });
+  assert.equal(t.start(), true); assert.equal(t.start(), false);
+  await run(1); assert.equal(t.start(), false);
+  assert.deepEqual([loads, t.phase, log], [1, 'away', ['away']]);
+});
+test('a load that fails brings you home, and the door can be tried again', async () => {
+  const { t, log, seen, run } = trip(async () => { throw new Error('offline'); });
+  t.start(); await run(1);
+  assert.deepEqual([t.phase, log, seen.at(-1)], ['home', ['fail'], 0]);
+  assert.equal(t.start(), true);
+});
+test('a load that never answers is given up on', async () => {
+  const { t, log, run } = trip(() => new Promise(() => {}), { patience: 2 });
+  t.start(); await run(3);
+  assert.deepEqual([t.phase, log], ['home', ['fail']]);
+});
+test('a second trip loads nothing', async () => {
+  let loads = 0; const { t, log, run } = trip(async () => { loads++; });
+  t.start(); await run(1); assert.equal(t.leave(), true); await run(1);
+  assert.equal(t.phase, 'home');
+  t.start(); await run(1);
+  assert.deepEqual([loads, log], [1, ['away', 'home', 'away']]);
+});
+test('the worlds change only behind a closed veil', async () => {
+  const shut = [], at = () => shut.push(seen.at(-1)); const { t, seen, run } = trip(async () => {}, { onAway: () => at(), onHome: () => at() });
+  t.start(); await run(1); t.leave(); await run(1);
+  assert.deepEqual(shut, [1, 1]);
+  assert.equal(seen.at(-1), 0);
+});
+test("you come back beside the door, along its wall: the camera behind you isn't in the building", () => {
+  const spot = { x: 184, z: -58, yaw: Math.PI / 2 }, p = backAt(spot), cam = footCamera({ ...p, y: 0 }, { yaw: 0, pitch: FOOT_VIEW.pitch }).pos;
+  assert.equal(atDoor(p, spot), true);
+  assert.ok(cam.x > spot.x + 0.8, `${cam.x}`);
+});
+
+// ---- the blue light on the tower ----
+test('as you come in, the blue light is in the picture, over the edge of the roof', () => {
+  const { arrive, beacon } = TOKYO, ROOF = { y: 63.7, z: -44 };   // (the glass tower's front edge, as built)
+  const at = { x: arrive.x, y: 0.05, z: arrive.z, yaw: arrive.yaw }, cam = footCamera(at, { yaw: 0, pitch: arrive.pitch }, () => 0.05);
+  const up = (y, x, z) => Math.atan2(y - cam.pos.y, Math.hypot(x - cam.pos.x, z - cam.pos.z));
+  const light = up(ROOF.y + beacon.over, beacon.x, beacon.z), edge = up(ROOF.y, beacon.x, ROOF.z);
+  const now = Math.atan2(cam.target.y - cam.pos.y, Math.hypot(cam.target.x - cam.pos.x, cam.target.z - cam.pos.z));
+  const top = now + tiltUp(arrive.pitch, now) + (55 / 2) * Math.PI / 180;
+  assert.ok(light > edge, 'behind the roof');
+  assert.ok(light < top - 0.03, 'above the picture');
+});
+test('the camera tilts up only to make up for being stopped by the ground', () => {
+  assert.equal(tiltUp(-0.34, -0.36), 0);
+  assert.equal(tiltUp(0.3, 0.3), 0);
+  assert.ok(Math.abs(tiltUp(0.42, 0.24) - 0.18) < 1e-9);
 });
