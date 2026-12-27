@@ -51,10 +51,10 @@ export const PLACES = {
     build: {},
     // more of the seafront east of the composed place, in the kit's own frame (world east is its -x, the sea its +z)
     extras: [
-      ...[-24, -28, -32, -36, -40].map((x, i) => ({ key: 'beach-hut', params: { colorway: ['coral', 'sky', 'mint', 'buttermilk', 'coral'][i] }, x, z: -5.6 })),
-      ...[-24, -34, -44, -54, -64].map((x) => ({ key: 'lamp-post', x, z: -10.5 })),
+      ...[-24, -28, -32, -36, -40].map((x, i) => ({ key: 'beach-hut', params: { colorway: ['coral', 'sky', 'mint', 'buttermilk', 'coral'][i], pane: '#D7DFDC' }, x, z: -5.6, lit: true })),
+      ...[-24, -34, -44, -54, -64].map((x) => ({ key: 'lamp-post', x, z: -10.5, lit: true })),
       { key: 'bandstand', x: -54, z: -2, rot: 0 },
-      { key: 'cafe-kiosk', x: -46, z: 4 }, { key: 'ice-cream-kiosk', x: -62, z: 5 },
+      { key: 'cafe-kiosk', x: -46, z: 4, lit: true }, { key: 'ice-cream-kiosk', x: -62, z: 5 },
       ...[-28, -38, -58].map((x) => ({ key: 'parasol', x, z: 9 })),
       ...[-29.5, -39.5].map((x) => ({ key: 'deck-chair', x, z: 10, rot: Math.PI })),
       ...[-30, -50].map((x) => ({ key: 'promenade-bench', x, z: -12 })),

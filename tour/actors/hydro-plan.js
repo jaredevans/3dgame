@@ -9,8 +9,9 @@
 // trim, it's put right in one go, but only while neither where the boats are nor where they'd go is in sight.
 
 export const HYDRO = {
-  s0: 380, s1: 1720,       // leg-s of the course's two turns: clear of the speedboat's way out of the City and into Oceanside, and of Oceanside's whales
-  inner: 25, outer: 70,    // m off the waterline: the eastbound lane, the westbound one (the turns' diameter between)
+  s0: 380, s1: 1878,       // leg-s of the course's two turns: clear of the speedboat's way out of the City; and right off the end of Oceanside's
+                           // dock (owner, 2026-12-26: to be watched from it up close), short of the speedboat's way in to its jetty
+  inner: 27, outer: 70,    // m off the waterline: the eastbound lane, the westbound one (the turns' diameter between)
   sub: 6,                  // m either side of its lane's middle each boat keeps to
   step: 5,                 // m between the course's points
   smooth: 4,               // passes of smoothing over its points (no corners where the turns meet the lanes)

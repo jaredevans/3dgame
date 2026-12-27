@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { PART_BASES } from './config.js';
 import { firstOf, partBases, urlPart, cdnPart, urlModule } from './parts.js';
-import { hdOn, hdPlaceOn, hdPartUrls, plainGlass, hdCarUrl, envLevel, animalDress, isAccountCdn, withTimeout, jsonWithin, maskAccount, HD_ANIMALS } from './hd-switch.js';
+import { hdOn, hdPlaceOn, hdPartUrls, plainGlass, bakeColour, hdCarUrl, envLevel, animalDress, isAccountCdn, withTimeout, jsonWithin, maskAccount, HD_ANIMALS } from './hd-switch.js';
 
 export const HD = hdOn(globalThis.location?.search ?? '', PART_BASES);
 // the environment's strength by day, where the HD models sit with the flat models and the towns beside them. It lights a
@@ -65,17 +65,52 @@ export function hdFailed(key, err) {
 // (Not buildKit's own edition: 'hd': that needs terrain-hd.mjs, which Polyfork's CDN doesn't serve, so the ground stays
 // the kit's own.) A part with no HD edition, or whose module doesn't load in time, is flat.
 // place `id`, its kit, the part keys it's to be built of, and the kit's layout on the account CDN if it's in hand
-// -> Map of each HD part's URL, by its key and by its id (empty: all flat)
+// -> Map of each HD part's URL, by its key and by its id (empty: all flat): hd-part.js, which hands on its module, loaded
+// here, with its lit zones made ready for the kit (hdPartModule)
 export async function loadHdParts(id, kit, keys, layout = null) {
   const urls = new Map(), base = partBases()[0];
   if (!hdPlaceOn(id, globalThis.location?.search ?? '', HD)) return urls;
   try {
     const data = layout ?? await jsonWithin(`${base}kit-${kit}-layout.json`, HD_WAIT * 1000);
     await Promise.all(hdPartUrls(keys, data.parts, base).map(async (p) => {
-      try { await hdCar(p.key, () => urlModule(p.url)); urls.set(p.key, p.url).set(p.id, p.url); } catch (err) { warnFlat(`edition of the ${p.key}`, err); }
+      try {
+        hdModules.set(p.id, await hdCar(p.key, () => urlModule(p.url)));
+        const href = new URL(`./hd-part.js?part=${p.id}`, import.meta.url).href;
+        urls.set(p.key, href).set(p.id, href);
+      } catch (err) { warnFlat(`edition of the ${p.key}`, err); }
     }));
   } catch (err) { warnFlat(`editions of the parts of ${id}`, err); }
   return urls;
+}
+const hdModules = new Map();   // asset id -> its HD module, as loaded
+// The HD module of the part `id` for a kit to build from. A kit lights its windows and lamps after dark by their colour,
+// found on their faces' vertices (kit.mjs lightUp), but an HD part has each zone's colour on its material: so for the
+// zones the part says light up (its `night`), the colour is moved onto the vertices, exactly the kit's own. Each such
+// zone's material is one for all the part's builds, with a hook of its own (doing nothing), so that merging keeps it as it
+// is: the kit turns up the one it made from it, not a copy.
+export function hdPartModule(id) {
+  const m = hdModules.get(id), zones = new Set(Object.keys(m.night ?? {})), made = new Map();
+  if (!zones.size) return m;
+  const plain = (mat) => {
+    const key = `${mat.name}|${mat.color.getHexString()}`;
+    if (!made.has(key)) {
+      const c = mat.clone();
+      c.color.set(1, 1, 1); c.vertexColors = true; c.onBeforeCompile = () => {};
+      made.set(key, c);
+    }
+    return made.get(key);
+  };
+  const createAsset = (params) => {
+    const obj = m.createAsset(params);
+    obj.traverse((o) => {
+      if (!o.isMesh || Array.isArray(o.material) || !zones.has(o.material.name)) return;
+      const g = o.geometry.clone(), c = g.attributes.color;
+      g.setAttribute('color', new THREE.BufferAttribute(bakeColour(o.material.vertexColors && c ? c.array : null, c?.itemSize ?? 3, g.attributes.position.count, o.material.color), 3));
+      o.geometry = g; o.material = plain(o.material);
+    });
+    return obj;
+  };
+  return { ...m, createAsset };
 }
 // the light the HD parts of a place are authored for, on those alone: an HD part's materials are physical ones
 // (MeshPhysicalMaterial), and the flat parts' and the ground's aren't. Their glass is made plain (plainGlass)

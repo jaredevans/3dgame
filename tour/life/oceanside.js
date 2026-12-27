@@ -11,6 +11,7 @@ import { KITS } from '../config.js';
 import { part, cdnPart } from '../parts.js';
 import { SEA_LEVEL, OCEANSIDE_DOCK as DOCK } from '../world-data.js';
 import { loadAnimal } from '../actors/animals.js';
+import { SEA_LIFE } from './sea-spots.js';
 import { leapAt, loopAt } from '../actors/paths.js';
 import { makeWhale } from '../actors/whale-model.js';
 import { breachAt, breachSecs, swimAt, flipAt, crabFightAt, CRAB } from '../actors/sea-moves.js';
@@ -29,12 +30,8 @@ const STARFISH = { id: 'starfish-772749', spots: [[-1.94, 11.07, 0.4], [-3.66, 1
 // the fishing, s: a round of `round`; the float bobs till the bite, the grouper is hauled up over `haul`, hangs on the
 // line, is swung in and dropped in the bucket; the float lies `cast` m out past the dock's end
 const FISH = { round: 16, bite: 7, haul: 2.5, hang: 3.2, drop: 1.2, cast: 6.5, hangBelow: 0.9 };
-// close in off the beach (its waterline about z 26; the sea floor some 7 m down from z 80): the whales' loop, some
-// 95 m out (its middle, half-length along the coast and across, m/s), the dolphins' 35 m out and the rays' 12 m out,
-// between the town and the dock; and how often a whale breaches
-const WHALES = { x: -20, z: 120, a: 70, b: 22, speed: 1.4, breachEvery: 21, lanes: [-18, 0, 20] };
-const DOLPHINS = { x: -10, z: 62, a: 45, b: 14, speed: 5, offsets: [[0, 0], [-7, 4], [5, -3], [-3, -6]] };
-const RAYS = { x: -15, z: 38, a: 14, b: 5, speed: 2, offsets: [[0, 0], [5, 3], [-5, 2]] };
+// the sea's creatures close in off the beach: where each swims (sea-spots.js)
+const { whales: WHALES, dolphins: DOLPHINS, rays: RAYS } = SEA_LIFE;
 
 const DEG = Math.PI / 180;
 const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);

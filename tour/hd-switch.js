@@ -28,6 +28,15 @@ export function hdPartUrls(keys, parts, base) {
   return [...keys].filter((k) => parts?.[k]?.hd).map((key) => ({ key, id: parts[key].id, url: `${base}${parts[key].id}-hd.mjs` }));
 }
 
+// `count` vertices' colours (src, itemSize numbers each; null: white) times a material's colour { r, g, b } -> rgb, flat
+export function bakeColour(src, itemSize, count, { r, g, b }) {
+  const out = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    for (const [k, c] of [r, g, b].entries()) out[i * 3 + k] = c * (src ? src[i * itemSize + k] : 1);
+  }
+  return out;
+}
+
 // an HD part's glass that lets light through (transmission) made plain see-through glass: three.js draws everything solid in
 // view a second time whenever any of the former is in view (Oceanside's lamps and windows doubled a frame's drawing).
 // -> whether it was changed

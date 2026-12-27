@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TRAIN_SPECS, HD_EDITIONS } from '../trains/specs.js';
-import { isAccountCdn, hdOn, hdCarUrl, hdPlaceOn, hdPartUrls, plainGlass } from '../hd-switch.js';
+import { isAccountCdn, hdOn, hdCarUrl, hdPlaceOn, hdPartUrls, plainGlass, bakeColour } from '../hd-switch.js';
 import { PLACES } from '../world-data.js';
 import { KIT_IDS } from '../kit-ids.js';
 
@@ -191,4 +191,13 @@ test("an HD place's light-transmitting glass is made plain see-through glass; an
   const paint = { transmission: 0, opacity: 1, transparent: false };
   assert.equal(plainGlass(paint), false);
   assert.deepEqual(paint, { transmission: 0, opacity: 1, transparent: false });
+});
+
+// the kit lights a window or a lamp by finding its faces' vertex colour; an HD part has that colour on its material, its
+// vertices white (so none of Oceanside's lit, in HD, 2026-12-26)
+test("an HD zone's colour is baked onto its vertices, over whatever shading they carry", () => {
+  const pane = { r: 0.7, g: 0.75, b: 0.72 }, near = (a, b) => a.length === b.length && [...a].every((v, i) => Math.abs(v - b[i]) < 1e-6);
+  assert.ok(near(bakeColour(null, 3, 2, pane), [0.7, 0.75, 0.72, 0.7, 0.75, 0.72]), 'no colours of its own');
+  assert.ok(near(bakeColour([1, 1, 1, 0.5, 0.5, 0.5], 3, 2, pane), [0.7, 0.75, 0.72, 0.35, 0.375, 0.36]));
+  assert.ok(near(bakeColour([1, 1, 1, 1], 4, 1, pane), [0.7, 0.75, 0.72]), 'an alpha is dropped');
 });

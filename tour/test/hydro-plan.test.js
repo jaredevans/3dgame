@@ -1,7 +1,9 @@
 // The hydroplanes' course and race along the Seaside Excursion's coast (actors/hydro-plan.js; owner, 2026-11-23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { legRoute, worldTerrain, SEA_LEVEL } from '../world-data.js';
+import { legRoute, worldTerrain, SEA_LEVEL, PLACES, OCEANSIDE_DOCK } from '../world-data.js';
+import { footprint } from './fixtures.js';
+import { SEA_LIFE } from '../life/sea-spots.js';
 import { rideFor, rideLegS } from '../rides.js';
 import { EVENTS } from '../events.js';
 import { shoreTable, herdPath } from '../actors/paths.js';
@@ -109,4 +111,24 @@ test("the speedboat's shot of them is up as they come past it", () => {
   const boat = rideFor('city-ocean'), p = boat.showpieces.find((e) => e.id === 'hydroplanes'), v = boat.profile.v;
   const from = rideLegS(boat, p.s0 - 4 * v), to = rideLegS(boat, p.s0 - 4 * v + p.shot.hold * v);
   assert.ok(from < HYDRO.pass.ride - 60 && to > HYDRO.pass.ride + 60, `${from}-${to}`);
+});
+
+// (owner, 2026-12-26: closer to Oceanside's docks, to watch them race up close)
+test("they race right up to Oceanside's dock: past its end within 35 m, not under 20", () => {
+  const D = OCEANSIDE_DOCK, [x, z] = footprint(PLACES.ocean).toWorld(D.x, D.z0 + (D.n - 1) * D.size);
+  const near = Math.min(...places.map((p) => Math.hypot(p.x - x, p.z - z)));
+  assert.ok(near >= 20 && near <= 35, `${near.toFixed(1)} m off the dock's end`);
+});
+
+test("the course keeps clear of Oceanside's whales, dolphins and stingrays, and they of the speedboat's landing", () => {
+  const f = footprint(PLACES.ocean);
+  for (const [name, l] of Object.entries(SEA_LIFE)) {
+    let near = Infinity;
+    for (let a = 0; a < 6.3; a += 0.05) for (const [dx, dz] of l.offsets ?? l.lanes.map((d) => [0, d])) {
+      const [x, z] = f.toWorld(l.x + l.a * Math.cos(a) + dx, l.z + l.b * Math.sin(a) + dz);
+      for (const p of places) near = Math.min(near, Math.hypot(p.x - x, p.z - z));
+      if (name !== 'whales') assert.ok(SEA_LEVEL - ground(x, z) > 0.3, `${name} aground at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    }
+    assert.ok(near >= 8, `the ${name} ${near.toFixed(1)} m from the race`);
+  }
 });
