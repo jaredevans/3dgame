@@ -370,3 +370,7 @@ test("what the android says is shown as subtitles, apart from what you find", ()
   assert.match(read('tokyo/index.js'), /say: \(text\) => words\.say\(text, true\)/);
   assert.match(read('../tour.html'), /#say\.spoken \{/);
 });
+test('main.js: ?fresh is seen to before anything asks whether you have been to Tokyo', () => {
+  const at = src.indexOf('startFresh(location.href, () => localStorage, history);');
+  assert.ok(at > 0 && at < src.indexOf('let been = finished('));
+});
