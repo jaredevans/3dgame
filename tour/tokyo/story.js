@@ -1,0 +1,63 @@
+// The story of the other Tokyo, as rules: what you've found out and what you hold, what each thing you use says and gives,
+// and what's still to do. Pure: the rooms, the lockers and the screens all ask it. A clue can be met in any order; nothing
+// can be lost; from anywhere in it, it can be finished.
+export const CODE = '307';   // the slot machine's keypad: the time on every clock (clocks.js)
+export const FACTS = ['garage', 'name', 'list', 'ticket', 'card', 'power'];
+const NAME = 'MORI SAYO', FLAT = '1107', LOCKER = 7;
+export const ITEMS = { ticket: 'Locker ticket', card: 'Access card', power: 'Power unit' };
+
+// what was kept (a JSON text, or null) -> facts for makeStory: anything damaged, or not ours, is left out
+export function readSaved(json) {
+  let d = null;
+  try { d = JSON.parse(json); } catch { /* damaged: start afresh */ }
+  return Object.fromEntries(FACTS.filter((f) => d && typeof d === 'object' && Object.hasOwn(d, f) && d[f] === true).map((f) => [f, true]));
+}
+
+// saved: facts already so; onChange(): called when one more becomes so
+export function makeStory(saved = null, onChange = () => {}) {
+  const facts = new Set(FACTS.filter((f) => saved?.[f] === true));
+  let wrong = 0;
+  const has = (f) => (f === 'flat' ? facts.has('name') && facts.has('list') : facts.has(f));
+  const learn = (f) => { if (facts.has(f)) return false; facts.add(f); onChange(); return true; };
+  const say = (text, ok = true) => ({ ok, text });
+  const take = (f, text) => (learn(f) ? { ok: true, text, got: f } : null);
+
+  const DO = {
+    garage: () => { learn('garage'); return say('CARD REQUIRED. PILOT REQUIRED.'); },
+    badge: () => { learn('name'); return say(`An empty badge holder. The name on it: ${NAME}.`); },
+    // (read before the badge, it's only names; it need not be read again once you have one: the flat's known by both)
+    list: () => { learn('list'); return say(has('name') ? `${NAME}, apartment ${FLAT}.` : 'Four names, four apartments. Whose do you need?'); },
+    android: () => say(has('power') ? 'The unit would fit the slot in its chest.' : "It isn't breathing. It isn't meant to. The slot in its chest is empty."),
+    dinner: () => say('Still steaming.'),
+    picture: () => say("It's you. In Downtown City, at the door."),
+    flatDoor: () => (has('flat') || has('ticket') || has('card') ? say(`${FLAT}. The door isn't locked.`) : say("Hundreds of bells, all dark but one. You don't know which name to look for.", false)),
+    ticket: () => (has('card') ? say('Nothing else here.') : take('ticket', `A coin locker ticket: number ${LOCKER}.`) ?? say('Nothing else here.')),
+    locker: () => {
+      if (has('card')) return say(`Locker ${LOCKER}. Empty now.`);
+      if (!has('ticket')) return say(`Locker ${LOCKER} has a light on it. Locked.`, false);
+      return take('card', `Locker ${LOCKER} opens. Inside: an access card.`);
+    },
+    keypad: (code) => {
+      if (has('power')) return say('The panel hangs open. Empty now.');
+      if (code === CODE) return take('power', 'The panel swings open. A power unit, warm.');
+      wrong++;
+      return say(wrong >= 3 ? 'Nothing. What time is it here?' : 'Nothing.', false);
+    },
+  };
+  return {
+    has,
+    // use a thing -> { ok, text, got: the item it gave you, if it did }
+    do: (action, ...more) => DO[action](...more),
+    // what you hold (the locker keeps its ticket)
+    get items() { return Object.keys(ITEMS).filter((k) => has(k) && !(k === 'ticket' && has('card'))); },
+    // where there's still something to do, in the order it's best met
+    goals() {
+      const open = [];
+      if (!has('garage') && !(has('card') && has('power'))) open.push('garage');
+      if (!has('card')) open.push(has('ticket') ? 'lockers' : has('flat') ? 'flat' : 'lab');
+      if (!has('power')) open.push('casino');
+      return open;
+    },
+    save: () => Object.fromEntries(FACTS.filter((f) => facts.has(f)).map((f) => [f, true])),
+  };
+}
