@@ -4,10 +4,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TOKYO, PEOPLE, layRows, walkable } from '../tokyo/place.js';
 import { litAt, patchGlow, makeGlow, ALL } from '../tokyo/glow.js';
-import { ARRIVAL, arrivalAt } from '../tokyo/arrival.js';
+import { ARRIVAL, BLACK, OTHERS, arrivalAt } from '../tokyo/arrival.js';
 import { clockAngles } from '../tokyo/clocks.js';
 import { thin, walkedThrough, follow, nearestOf } from '../tokyo/ghosts.js';
 import { SIGN, atDoor, backAt, makeTrip } from '../tokyo/door.js';
+import { FIZZ } from '../teleport.js';
 import { FOOT_VIEW, footCamera, tiltUp } from '../foot-view.js';
 import { PLACES } from '../world-data.js';
 import { hdPlaceOn } from '../hd-switch.js';
@@ -92,8 +93,8 @@ test('a patched material keeps the kit\'s own hook and its own program, and is p
 
 // ---- arriving (arrival.js), and the clocks (clocks.js) ----
 test('it begins black, and ends all lit, the tower last', () => {
-  assert.deepEqual(arrivalAt(0), { radius: 0, sky: 0, screens: 0, beacon: 0, done: false });
-  assert.deepEqual(arrivalAt(ARRIVAL), { radius: ALL, sky: 1, screens: 1, beacon: 1, done: true });
+  assert.deepEqual(arrivalAt(0), { radius: 0, signals: 0, dim: 0, sky: 0, screens: 0, beacon: 0, done: false });
+  assert.deepEqual(arrivalAt(ARRIVAL), { radius: ALL, signals: ALL, dim: 1, sky: 1, screens: 1, beacon: 1, done: true });
   assert.deepEqual(arrivalAt(ARRIVAL + 5), arrivalAt(ARRIVAL));
   assert.equal(arrivalAt(ARRIVAL * 0.9).beacon, 0);
 });
@@ -101,11 +102,33 @@ test("the geisha's screens come on after the lamps, before the tower", () => {
   const on = (k) => { let t = 0; while (arrivalAt(t)[k] < 0.5 && t < 60) t += 0.05; return t; };
   assert.ok(on('screens') < on('beacon') - 0.5 && arrivalAt(ARRIVAL * 0.7).screens === 0 && arrivalAt(ARRIVAL).screens === 1);
 });
+test('first it is black, and long enough to be felt once you are all there: not one light, nor a signal by the crossing', () => {
+  assert.ok(BLACK > FIZZ + 2 && BLACK < 7);
+  for (let t = 0; t < BLACK; t += 0.1) {
+    const a = arrivalAt(t);
+    assert.deepEqual([a.radius, a.signals, a.dim, a.sky, a.screens, a.beacon], [0, 0, 0, 0, 0, 0], `${t}`);
+    for (let x = -6; x <= 14; x++) for (let z = 2; z <= 22; z++) assert.equal(litAt(x, 2.5, z, TOKYO.arrive, a.radius), false);
+  }
+  assert.ok(arrivalAt(OTHERS + 1).radius > 0 && arrivalAt(OTHERS + 2).dim > 0.5);
+});
+test('then the walk signals, alone, all those about the crossing; and only then the rest, the signals never going out for it', () => {
+  assert.ok(OTHERS >= BLACK + 1.5 && OTHERS <= BLACK + 4);
+  for (let t = BLACK + 1; t < OTHERS; t += 0.1) { const a = arrivalAt(t); assert.ok(a.signals >= 25); assert.deepEqual([a.radius, a.dim, a.sky, a.screens, a.beacon], [0, 0, 0, 0, 0]); }
+  let was = 0; for (let t = 0; t < ARRIVAL + 1; t += 0.05) { const a = arrivalAt(t); assert.ok(a.signals >= was && a.signals >= a.radius); was = a.signals; }
+});
+test('the walk signals have a circle of their own, never less than the rest; the others go by the one', () => {
+  const material = (name) => ({ name, emissive: { getHex: () => 1 }, customProgramCacheKey: () => 'k' }), walk = material('merged:walkLight'), lamp = material('lamp'), glow = makeGlow();
+  glow.add({ traverse(f) { [walk, lamp].forEach((m) => f({ isMesh: true, material: m, userData: {} })); } });
+  const u = (m) => { const s = { uniforms: {}, vertexShader: '#include <common>\n#include <project_vertex>', fragmentShader: '#include <common>\nvec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;' }; m.onBeforeCompile(s); return s.uniforms.uGlow.value; };
+  glow.radius = 0; glow.signals = 30; glow.centre.x = 4; glow.centre.z = 12;
+  assert.deepEqual({ ...u(walk) }, { x: 4, y: 12, z: 30 }); assert.deepEqual({ ...u(lamp) }, { x: 4, y: 12, z: 0 });
+  glow.radius = 50; glow.signals = 50; assert.equal(u(walk).z, 50); assert.equal(u(lamp).z, 50); assert.equal(glow.radius, 50);
+});
 test('it only ever gets lighter, slowly at first', () => {
   let b = arrivalAt(0);
-  for (let t = 0.1; t <= ARRIVAL; t += 0.1) { const a = arrivalAt(t); assert.ok(a.radius >= b.radius && a.sky >= b.sky); b = a; }
-  assert.ok(arrivalAt(3).radius < 20);
-  assert.ok(arrivalAt(3).radius > 4);
+  for (let t = 0.1; t <= ARRIVAL; t += 0.1) { const a = arrivalAt(t); assert.ok(a.radius >= b.radius && a.sky >= b.sky && a.dim >= b.dim); b = a; }
+  assert.ok(arrivalAt(OTHERS + 3).radius < 20);
+  assert.ok(arrivalAt(OTHERS + 3).radius > 4);
 });
 test('every clock says 3:07', () => {
   const { hour, minute, second } = clockAngles(), deg = (a) => a * 180 / Math.PI;

@@ -51,14 +51,16 @@ export function patchGlow(shader, uniform, pool) {
     : swap(own, 'totalSpecular + totalEmissiveRadiance;', 'totalSpecular + totalEmissiveRadiance * glowLit();');
 }
 
+const isSignal = (m) => /walkLight/.test(m.name ?? '');   // the crossings' walk signals
 const isPool = (m) => !!m.isMeshBasicMaterial && !!m.transparent && !m.depthWrite;
 const glows = (m) => !!m.emissive && m.emissive.getHex() !== 0;
 
 export function makeGlow() {
-  const uniform = { value: { x: 0, y: 0, z: 0 } }, u = uniform.value, done = new WeakSet();
+  const uniform = { value: { x: 0, y: 0, z: 0 } }, own = { value: { x: 0, y: 0, z: 0 } }, u = uniform.value, w = own.value, done = new WeakSet();
   return {
-    centre: { get x() { return u.x; }, set x(v) { u.x = v; }, get z() { return u.y; }, set z(v) { u.y = v; } },
+    centre: { get x() { return u.x; }, set x(v) { u.x = w.x = v; }, get z() { return u.y; }, set z(v) { u.y = w.y = v; } },
     get radius() { return u.z; }, set radius(v) { u.z = v; },
+    get signals() { return w.z; }, set signals(v) { w.z = v; },   // the walk signals' own radius
     // put everything that glows under root in the circle, but what's marked userData.alwaysLit. The kit's materials have
     // hooks of their own (their lit colours): those run first, and each keeps a program of its own
     add(root) {
@@ -68,7 +70,7 @@ export function makeGlow() {
           if (done.has(m) || !(glows(m) || isPool(m))) continue;
           done.add(m);
           const hook = m.onBeforeCompile, key = m.customProgramCacheKey(), pool = !glows(m);
-          m.onBeforeCompile = function (shader, renderer) { hook?.call(this, shader, renderer); patchGlow(shader, uniform, pool); };
+          m.onBeforeCompile = function (shader, renderer) { hook?.call(this, shader, renderer); patchGlow(shader, isSignal(m) ? own : uniform, pool); };
           m.customProgramCacheKey = () => `${key}|glow`;
           m.needsUpdate = true;
         }

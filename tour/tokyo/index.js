@@ -133,8 +133,9 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     arrived = arrivalAt(since);
     const now = unease.light(arrived.radius);
     glow.radius = now.radius; glow.centre.x = now.x; glow.centre.z = now.z;
+    glow.signals = arrived.done ? now.radius : arrived.signals;
     scene.fog.near = Math.min(60, now.seen * 0.35); scene.fog.far = Math.min(240, now.seen * 1.2 + 5);
-    const sky = arrived.sky * now.sky, k = DIM + (1 - DIM) * arrived.sky * now.level;
+    const sky = arrived.sky * now.sky, k = DIM * arrived.dim + (1 - DIM) * arrived.sky * now.level;
     for (const [l, full] of lights) l.intensity = full * k;
     scene.background.lerpColors(BLACK, TWILIGHT, sky); scene.fog.color.copy(scene.background);
     const pulse = 0.55 + 0.45 * Math.cos((time / PULSE) * Math.PI * 2);
@@ -149,7 +150,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     if (!aim()) camera.rotateX(tiltUp(player.view.pitch, Math.asin(camera.getWorldDirection(ahead).y)));   // (player.js aims it afresh each frame)
     const up = heli.craft.position, { x, y, z } = player.state;
     if (aboard) lamp.position.copy(camera.position).lerp(up, 0.45).setY(up.y + 5); else lamp.position.set(x, y + 2.6, z);
-    lamp.distance = aboard ? 22 : 4.5; lamp.intensity = aboard ? 90 : 5 * (0.25 + 0.75 * Math.min(1, unease.gloom.k * 3));   // (enough to see the helicopter by)
+    lamp.distance = aboard ? 22 : 3.2 + 1.3 * arrived.dim; lamp.intensity = aboard ? 90 : 5 * (0.25 + 0.75 * Math.min(1, unease.gloom.k * 3));   // (enough to see the helicopter by)
     look.follow(aboard ? heli.craft : player.figure); look.update();
     renderer.render(scene, camera);
   }

@@ -404,6 +404,13 @@ test('Tokyo: the unease is told how things stand every frame, in the street and 
   assert.match(frame, /unease\.frame\(dt, \{ led: !!ending, room: !!room, busy: visits\.busy, away: aboard \|\| onRoof, cut: !!shot, held: holds\(\), arrived: arrived\.done, sky: arrived\.sky, eye \}\)/);
   assert.match(frame, /player\.update\(dt, input, room\.world\);\s*stir\(\);[\s\S]*return;[\s\S]*player\.update\([\s\S]*\bstir\(\);\s*light\(\); draw\(\);/);
 });
+test('Tokyo: before its lights come on there is none at all, not even the little that shows its walls', () => {
+  assert.match(read('tokyo/index.js'), /k = DIM \* arrived\.dim \+ \(1 - DIM\) \* arrived\.sky \* now\.level;/);
+  assert.match(read('tokyo/index.js'), /lamp\.distance = aboard \? 22 : 3\.2 \+ 1\.3 \* arrived\.dim;/, 'your own lamp shows you, and not the sign over the crossing');
+});
+test('Tokyo: the walk signals come on first; once all is lit they go out with the rest, in the dark', () => {
+  assert.match(read('tokyo/index.js'), /glow\.signals = arrived\.done \? now\.radius : arrived\.signals;/);
+});
 test('Tokyo: coming in, all is as it first was; caught, you are put there; the lights and the flight are the unease\'s', () => {
   const index = read('tokyo/index.js'), enter = index.match(/    enter\(at = 0\) \{[\s\S]*?\n    \},/)[0], woken = index.match(/  function wakeUp\(\) \{[\s\S]*?\n  \}/)[0];
   for (const it of ['ending = led = shot = null', 'unease.enter()', 'android.reset()', 'garage.userData.open(0)', 'home.userData.light(0)', 'home.userData.fit(false)']) assert.ok(enter.includes(it), it);
