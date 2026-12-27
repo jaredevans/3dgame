@@ -72,7 +72,7 @@ export const backAt = ({ x, z, yaw }) => ({ x: x + Math.sin(yaw) * 1.2, z: z + M
 // load() -> a promise of the world; veil(k): how far closed it is, 0..1; onAway(world), onHome(), onFail(err): called with
 // it closed. patience: s to wait for a load
 const VEIL = 0.6;   // s to close, or open
-export function makeTrip({ load, veil, onAway, onHome, onFail, patience = 90 }) {
+export function makeTrip({ load, veil, onAway, onHome, onFail, patience = 45 }) {
   let phase = 'home', shut = 0, loading = null, got = null, waited = 0;
   const move = (to, dt) => {
     const next = to > shut ? Math.min(to, shut + dt / VEIL) : Math.max(to, shut - dt / VEIL);

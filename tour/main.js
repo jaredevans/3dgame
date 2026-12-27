@@ -1500,6 +1500,7 @@ async function boot() {
     dt = Math.min(dt, 0.1);
     fit();
     trip.step(dt);
+    document.body.classList.toggle('opening', trip.phase === 'loading');
     if (away()) return void tokyoFrame(dt);   // (the tour stands still)
     if (tp.active) teleportStep(dt);   // (auto mode waits meanwhile)
     else if (auto.on) autoStep(dt);

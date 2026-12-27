@@ -101,7 +101,13 @@
   /* the door in the City: the veil you go through behind, the cold of walking through a ghost, and there, none of the tour's
      own panels */
   #veil, #chill { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
-  #veil { background: #000; }
+  #veil { background: #000; display: grid; place-items: center; }
+  /* the first time, there's some seconds' wait in the black: a line of the door's own light, and what's happening. (Its
+     opacity alone moves, so it goes on while the page is busy building; a trip with nothing to load is over before it shows) */
+  #veil p { visibility: hidden; margin: 0; padding-top: 14px; border-top: 3px solid #5aa8ff; color: #9fb6d6; font-size: 15px; letter-spacing: .06em; opacity: 0; }
+  body.opening #veil p { visibility: visible; animation: opening .4s .3s forwards, waiting 1.2s ease-in-out .7s infinite alternate; }
+  @keyframes opening { to { opacity: 1; } }
+  @keyframes waiting { from { opacity: 1; } to { opacity: .5; } }   /* (never out: the page can freeze at any moment of it) */
   #chill { background: radial-gradient(circle, #dfe9ff55 0%, #b9c8e6 100%); }
   body.away #title, body.away #corner, body.away #help, body.away #driver, body.away #map, body.away #event, body.away #toast { display: none; }
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column;
@@ -129,7 +135,7 @@
 </div>
 <canvas id="map"></canvas>
 <div id="driver"><b id="spd">0</b><span>km/h</span><span id="thr">throttle 0%</span><span id="dist"></span></div>
-<div id="chill"></div><div id="veil"></div>
+<div id="chill"></div><div id="veil"><p>The door is opening…</p></div>
 <div id="prompt"></div>
 <div id="stick" aria-label="Joystick: push up to walk or run, to the side to turn"><span></span></div>
 <div id="toast"></div>

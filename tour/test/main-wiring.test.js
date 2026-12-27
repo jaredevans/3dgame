@@ -274,3 +274,10 @@ test('main.js: what the City\'s door reads is there before any place is built', 
   const at = src.indexOf('let been = false, doorSign = null;'), built = src.indexOf("if (id === 'city') place.group.add(cityDoor(place));");
   assert.ok(at > 0 && built > 0 && at < built);
 });
+
+test("while Tokyo loads, the black says so: the page isn't stuck", () => {
+  assert.match(src, /trip\.step\(dt\);\n\s*document\.body\.classList\.toggle\('opening', trip\.phase === 'loading'\);/);
+  const html = readFileSync(new URL('../../tour.html', import.meta.url), 'utf8');
+  assert.match(html, /<div id="veil"><p>The door is opening…<\/p><\/div>/);
+  assert.match(html, /body\.opening #veil p \{/);
+});

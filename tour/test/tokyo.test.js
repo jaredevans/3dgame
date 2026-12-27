@@ -211,3 +211,8 @@ test('the sign over the door warns you off, and once you have been and come back
   assert.equal(SIGN.before.join(' '), 'Beware all ye who enter!');
   assert.equal(SIGN.after.join(' '), 'Beware no more.');
 });
+test('left to itself, a load is given up on in under a minute, not left black', async () => {
+  const { t, log, run } = trip(() => new Promise(() => {}));
+  t.start(); await run(50);
+  assert.deepEqual([t.phase, log], ['home', ['fail']]);
+});
