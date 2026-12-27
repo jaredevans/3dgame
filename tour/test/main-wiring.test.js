@@ -271,7 +271,7 @@ test("main.js: the City's door has the sign over it; the way home in Tokyo has n
 });
 
 test('main.js: what the City\'s door reads is there before any place is built', () => {
-  const at = src.indexOf('let been = finished(() => localStorage), doorSign = null, friend = null;'), built = src.indexOf("if (id === 'city') place.group.add(cityDoor(place));");
+  const at = src.indexOf('let been = finished(() => localStorage), doorSign = null;'), built = src.indexOf("if (id === 'city') place.group.add(cityDoor(place));");
   assert.ok(at > 0 && built > 0 && at < built);
 });
 
@@ -361,10 +361,9 @@ test('Tokyo: one android and one helicopter, moved between its places; without i
   assert.match(read('tokyo/room.js'), /filter\(\(p\) => !p\.own\)/);
   assert.match(read('tokyo/company.js'), /animate\(figure, \{ clips: CLIPS \}\)\.catch\(\(\) => null\)/);
 });
-test("the android by the City's door comes only once you've been home by the roof, and is loaded only then", () => {
-  assert.doesNotMatch(src, /^import[^\n]*friend\.js/m);
+test("the android stays behind in Tokyo (owner, 2026-12-27): only the sign over the City's door remembers", () => {
   assert.match(src, /let been = finished\(\(\) => localStorage\)/);
-  assert.match(src, /function befriend\(door\) \{\n\s*if \(!ACCOUNT_CDN \|\| !finished\(\(\) => localStorage\)\) return;[\s\S]*?import\('\.\/tokyo\/friend\.js'\)/);
+  assert.doesNotMatch(src, /friend/);
 });
 test("what the android says is shown as subtitles, apart from what you find", () => {
   assert.match(read('tokyo/words.js'), /say\(text, spoken = false\) \{[^\n]*classList\.toggle\('spoken', spoken\)/);

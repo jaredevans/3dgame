@@ -90,8 +90,13 @@ export function garageFront(THREE, site, room, y) {
   return g;
 }
 
-// the door home, on the roof (door: door.js buildDoor's): dead, till light(k: 0..1) fills it -> a Group, with userData.light(k)
-export function portal(THREE, door, halo) {
+// the door home, on the roof (door: door.js buildDoor's): dead, till light(k: 0..1) fills it; beside it a slot, for
+// a power unit (core), empty till fit(true) -> a Group, with userData.light(k) and .fit(yes)
+export function portal(THREE, door, halo, core) {
+  const box = (w, h, d, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial(m)); b.position.set(-0.74, 1.1, z); door.add(b); };
+  box(0.24, 0.34, 0.12, 0.06, { color: '#2b2f36', roughness: 0.55, metalness: 0.5 }); box(0.15, 0.23, 0.02, 0.122, { color: '#2f6fb8', emissive: '#3b8ae0', emissiveIntensity: 0.5 }); box(0.12, 0.2, 0.02, 0.126, { color: '#020305' });
+  core.position.set(-0.74, 1.1, 0.13); core.visible = false; door.add(core);
+  door.userData.fit = (yes) => { core.visible = yes; };
   const lamps = door.children.filter((o) => o.userData.alwaysLit), fill = new THREE.MeshBasicMaterial({ color: '#8cc8ff', transparent: true, depthWrite: false, fog: false });
   const pane = new THREE.Mesh(new THREE.PlaneGeometry(1, 2.06), fill), shine = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: '#5aa8ff', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
   pane.position.set(0, 1.07, 0.13); shine.position.set(0, 1.1, 0.2); shine.scale.set(4.4, 5.4, 1);

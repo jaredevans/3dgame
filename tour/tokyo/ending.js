@@ -1,6 +1,6 @@
 // How it ends (owner, 2026-12-27): the android wakes and leads; you follow it, without a key pressed, to the garage; it
-// brings the helicopter out, you both get in, and it flies you to the roof of the tower, where it gives its own power unit
-// to the door home. Pure: one act after another, each a generator that's handed the time gone by, dt, and tells a stage (index.js) what to
+// brings the helicopter out, you both get in, and it flies you to the roof of the tower, where it fits its own power unit
+// in the door home, and is left behind. Pure: one act after another, each a generator that's handed the time gone by, dt, and tells a stage (index.js) what to
 // do. It speaks as they do in Shakespeare's plays, in lines of his where one fits
 // (owner, 2026-12-27). Everything in it takes a set time or is waited for only so long, so it always comes to an end.
 import { PARK, LAND, PORTAL, FLIGHT, flightAt, trail } from './flight.js';
@@ -152,20 +152,36 @@ const ACT = {
     s.land({ ...DOWN, yaw: 0 });
     s.put({ x: DOWN.x, z: DOWN.z + GAP + 0.3, yaw: 0 });
     yield* beat(0.6);
-    const stop = { x: PORTAL.x + 1.2, z: PORTAL.z - 1.3 };
-    yield* follow(s, [{ x: DOWN.x + 0.1, z: -51.6 }, { x: PORTAL.x - 0.2, z: PORTAL.z - 3 }, stop], WALK);
-    s.shot({ x: -10.4, y: LAND.y + 2.3, z: -50.6 }, { x: PORTAL.x + 0.3, y: LAND.y + 1.1, z: PORTAL.z });
+    // it stops by the door; takes the power unit out of its own chest; and with what's left in it, fits it in the slot there
+    const stop = { x: PORTAL.x + 1.1, z: PORTAL.z - 2.1 }, slot = { x: PORTAL.x + 0.74, z: PORTAL.z - 0.62 }, down = { x: PORTAL.x + 1.35, z: PORTAL.z - 1 };
+    yield* follow(s, [{ x: DOWN.x + 0.1, z: -51.6 }, { x: PORTAL.x - 0.2, z: PORTAL.z - 3.4 }, stop], WALK);
+    s.shot({ x: PORTAL.x + 2.7, y: LAND.y + 2.2, z: PORTAL.z - 4 }, { x: PORTAL.x + 0.3, y: LAND.y + 0.9, z: PORTAL.z - 0.4 });
     s.put({ ...stop, yaw: face(stop, PORTAL) });
     yield* tell(s, 'The door is dead. It wanteth such a heart as mine.');
+    s.put({ ...stop, yaw: face(stop, s.you) });   // (you see it do this)
     yield* tell(s, 'There is but one left in all this city, and I do carry it.');
-    s.put({ ...stop, yaw: face(stop, s.you) });
-    yield* tell(s, 'Nay, grieve not. I was charged to bring thee home, and it is done.');
-    s.put({ ...stop, yaw: face(stop, PORTAL) });
     s.act('Interact');
-    yield* tell(s, 'Out, out, brief candle! The rest is silence.');
-    yield* beat(1.6, (k) => s.unit(1 - k));
-    s.sleep();
-    yield* beat(3.2, (k) => s.portal(k));
+    yield* beat(1, (k) => s.unit(1 - k));
+    s.take();
+    yield* beat(0.8);
+    s.say('Here is my heart, thou dead door. Take it, and wake.');
+    yield* walks(s, [slot], 0.7);
+    s.put({ ...slot, yaw: 0 });
+    s.act('Interact');
+    yield* beat(1.1);
+    s.install();
+    yield* beat(2.4, (k) => s.portal(0.12 * k));
+    // then it sits down on the ground, its light goes, and it falls
+    yield* walks(s, [down], 0.6);
+    s.put({ ...down, yaw: Math.PI });
+    s.say('Nay, grieve not. I was charged to bring thee home, and it is done.');
+    yield* beat(2.6, (k) => s.sit(k));
+    yield* beat(2.6);
+    s.say('Out, out, brief candle! The rest is silence.');
+    yield* beat(3.8, (k) => s.fade(k));
+    yield* beat(1.1, (k) => s.fall(k));
+    yield* beat(1.2);
+    yield* beat(3.2, (k) => s.portal(0.12 + 0.88 * k));
     yield* youWalk(s, [{ x: PORTAL.x, z: PORTAL.z - 1.6 }]);
     s.lead({ x: PORTAL.x, z: PORTAL.z - 1.6, yaw: 0 });
     yield* beat(0.8);

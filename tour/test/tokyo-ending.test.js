@@ -62,7 +62,7 @@ function fake({ card = true, opens = true, room = 'lab' } = {}) {
     set: (p) => { s.you = { ...p }; },
     walk(p) { s.check?.(p, 'android'); s.android = { x: p.x, z: p.z }; }, put(p) { s.android = { x: p.x, z: p.z }; },
   };
-  for (const k of ['act', 'aboard', 'heli', 'spin', 'door', 'unit', 'rise', 'stand', 'open', 'accept', 'shot', 'fly', 'land', 'portal', 'sleep', 'outside', 'inside', 'hide']) s[k] = (...a) => { s[`last_${k}`] = a; if (!['heli', 'spin', 'door', 'unit', 'rise', 'stand', 'open', 'shot', 'fly', 'portal'].includes(k) || a[0] === 1) s.log.push(k); };
+  for (const k of ['act', 'aboard', 'heli', 'spin', 'door', 'unit', 'rise', 'stand', 'open', 'accept', 'shot', 'fly', 'land', 'portal', 'take', 'install', 'sit', 'fade', 'fall', 'outside', 'inside', 'hide']) s[k] = (...a) => { s[`last_${k}`] = a; if (!['heli', 'spin', 'door', 'unit', 'rise', 'stand', 'open', 'shot', 'fly', 'portal', 'sit', 'fade', 'fall'].includes(k) || a[0] === 1) s.log.push(k); };
   s.land = (p) => { s.log.push('land'); s.you = { ...p }; };
   return s;
 }
@@ -71,7 +71,7 @@ function run(s, from, dt = DT) { const g = play(s, from); let r = g.next(), t = 
 test('it wakes, leads you to the garage, brings the helicopter out, you both get in, it flies, and the door is lit', () => {
   const s = fake(); let seen = 0; s.shot = () => { seen++; }; const { end, t } = run(s, 'wake'); assert.ok(seen);
   assert.equal(end, 'roof'); assert.ok(t > 90 && t < 190, `${t.toFixed(0)} s`);
-  const at = (k) => s.log.indexOf(k), order = ['rise', 'stand', 'accept', 'open', 'outside', 'aboard', 'land', 'sleep', 'portal'];
+  const at = (k) => s.log.indexOf(k), order = ['rise', 'stand', 'accept', 'open', 'outside', 'aboard', 'land', 'take', 'install', 'sit', 'fade', 'fall', 'portal'];
   order.reduce((a, k) => { assert.ok(at(k) > a, `${k} comes in its turn: ${s.log}`); return at(k); }, -1);
   assert.deepEqual(s.last_portal, [1]);
 });
@@ -116,4 +116,16 @@ test("the android speaks as they do in Shakespeare's plays (owner, 2026-12-27): 
   const all = said.join(' ');
   for (const plain of [/follow me/i, /card/i, /coin lockers/i, /station/i, /garage/i, /helicopter/i, /get thee in/i, /roof/i, /door/i, /home/i]) assert.match(all, plain);
   assert.ok(said.every((t) => t.length <= 96), 'none too long to read as it goes by');
+});
+test('it carries its power unit to the door and fits it there, sits, fades and falls; and only then does the door light up', () => {
+  const s = fake({ room: null }), at = {}; let lit = 0;
+  for (const k of ['take', 'install']) s[k] = () => { at[k] = { ...s.android }; };
+  const put = s.put; s.put = (p) => { put(p); s.yaw = p.yaw; }; const take = s.take; s.take = () => { take(); at.facing = s.yaw; s.saw = { ...s.you }; };
+  s.portal = (k) => { if (k > 0.3 && !lit) lit = s.fell ? 1 : -1; }; s.fall = (k) => { if (k === 1) s.fell = true; };
+  run(s, 'roof');
+  assert.ok(Math.hypot(at.take.x - at.install.x, at.take.z - at.install.z) > 0.8, 'it walks there with it');
+  assert.ok(Math.hypot(at.install.x - PORTAL.x, at.install.z - PORTAL.z) < 1.3, 'to the door');
+  assert.ok(turn(at.facing, Math.atan2(s.saw.x - at.take.x, s.saw.z - at.take.z)) < 0.1, 'facing you as it takes it out');
+  assert.equal(lit, 1);
+  assert.ok(Math.hypot(s.android.x - s.you.x, s.android.z - s.you.z) > 1, 'it lies clear of your way through');
 });

@@ -22,7 +22,7 @@ import { garageFront, entrance, locker7, portal } from './joinery.js';
 import { makeVisits, clearSpot } from './visits.js';
 import { makeStory, readSaved, ITEMS } from './story.js';
 import { makeKeep, STORY } from './keep.js';
-import { loadCompany, makeCompany } from './company.js';
+import { loadCompany, makeCompany, powerUnit } from './company.js';
 import { play } from './ending.js';
 import { LAND, PORTAL, TOWER, atPortal, roofWorld } from './flight.js';
 import { findPath } from '../autopath.js';
@@ -87,7 +87,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     face.position.set(d.x, d.y, d.z); face.rotation.y = d.yaw;
     scene.add(face); glow.add(face);
   }
-  const home = portal(THREE, buildDoor(THREE), halo.map);
+  const home = portal(THREE, buildDoor(THREE), halo.map, powerUnit(THREE));
   home.position.set(PORTAL.x, PORTAL.y, PORTAL.z); home.rotation.y = PORTAL.yaw;
   look.shadows(home); scene.add(home);
   const garage = garageFront(THREE, TOKYO.garage, ROOMS.garage, 0.05), locker = locker7(THREE);
@@ -166,7 +166,8 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     lead(p) { led = p; },
     set(p) { led = null; player.enter(p.x, p.z, p.yaw, level()); },
     put: (p) => android.put(here(), p, level()), walk: (p, v) => android.walk(p, v, level(), step), act: android.act, hide: android.hide,
-    unit: android.unit, rise: android.rise, stand: android.stand, sleep: android.sleep,
+    unit: android.unit, rise: android.rise, stand: android.stand,
+    take: android.take, install() { android.let(); home.userData.fit(true); }, sit: android.sit, fade: android.fade, fall: android.fall,
     leave() { led = shot = null; visits.leave(); }, go(id) { shut = false; visits.start(id); },
     way: (from, to) => { const search = findPath(world, from, to); let r; do r = search.next(); while (!r.done); return r.value?.points ?? [from, to]; },
     shot(pos, at) { shot = pos && { pos, at }; },
@@ -179,6 +180,8 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
     land(p) { aboard = false; onRoof = true; shot = led = null; player.enter(p.x, p.z, p.yaw, LAND.y); },
     portal: home.userData.light,
   };
+  // the roof as you walk it: round the android too, where it lies
+  const rooftop = { ...roofWorld, blocked: (x, z, r) => roofWorld.blocked(x, z, r) ?? (Math.hypot(x - android.figure.position.x, z - android.figure.position.z) < r + 0.3 ? 'the android' : null) };
   function begin(act) { words.closeKeypad(); company.busy = true; ending = play(acts, act); ending.next(); settle(); }
   function stepEnding(dt) {
     step = dt;
@@ -216,7 +219,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
       since = at; chill = 0;
       ending = led = shot = dark = null; aboard = onRoof = company.busy = heli.out = false;
       glow.centre.x = x; glow.centre.z = z;
-      android.reset(); heli.craft.parent?.remove(heli.craft); garage.userData.open(0); home.userData.light(0);
+      android.reset(); heli.craft.parent?.remove(heli.craft); garage.userData.open(0); home.userData.light(0); home.userData.fit(false);
       room = null; scene.add(player.figure); show();
       player.enter(x, z, yaw, world.heightAt(x, z), pitch);
       player.dissolve(1);
@@ -243,7 +246,7 @@ export async function makeTokyo({ renderer, dom, job, veil = () => {}, settle = 
       const u = Math.min(1, since / FIZZ), gone = dissolveAt(1 - u);
       player.dissolve(gone);
       fx.update(time, u < 1 ? glowAt(1 - u) : 0, gone * player.height / fx.height, renderer.domElement.height);
-      if (!aboard) player.update(dt, u < 1 ? STILL : input, onRoof ? roofWorld : world);
+      if (!aboard) player.update(dt, u < 1 ? STILL : input, onRoof ? rooftop : world);
       player.figure.visible = !aboard;
       chill = aboard || onRoof ? 0 : ghosts.update(player.state, dt, arrived.sky, free) * arrived.sky;
       light(); draw();

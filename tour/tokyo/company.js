@@ -29,7 +29,7 @@ function makeAndroid(THREE, figure, anim) {
     if (/visor/.test(o.name)) visor.push(...[].concat(o.material).filter((m) => m.emissive));
   });
   const bright = visor.map((m) => [m.emissive.clone(), m.color.clone()]);
-  const sees = (yes) => visor.forEach((m, i) => { m.emissive.copy(bright[i][0]); m.color.copy(bright[i][1]); if (!yes) { m.emissive.setHex(0); m.color.multiplyScalar(0.12); } });
+  const sees = (yes, k = yes ? 1 : 0) => visor.forEach((m, i) => { m.emissive.copy(bright[i][0]).multiplyScalar(k); m.color.copy(bright[i][1]).multiplyScalar(0.12 + 0.88 * k); });
   // lying along the table, its arms by its sides; and sitting on the edge of it
   const pose = () => bones.map((b) => [b.quaternion.clone(), b.position.clone()]);
   const strike = (a, b = a, k = 0) => bones.forEach((o, i) => { o.quaternion.slerpQuaternions(a[i][0], b[i][0], k); o.position.lerpVectors(a[i][1], b[i][1], k); });
@@ -46,6 +46,25 @@ function makeAndroid(THREE, figure, anim) {
   figure.updateMatrixWorld(true); slot.updateMatrixWorld(true);
   bones.find((b) => b.name === 'Spine2').attach(slot);
 
+  // the power unit itself, in its hand
+  const core = powerUnit(THREE);
+  core.visible = false; core.position.set(0, 0.09, 0.05);
+  figure.updateMatrixWorld(true);
+  const hand = bones.find((b) => b.name === 'RightHand'), size = hand.getWorldScale(new V()).x;
+  core.scale.setScalar(1 / size); core.position.divideScalar(size);
+  hand.add(core);
+  // sitting on the ground, its legs out before it and its head down: of its lying pose
+  const slump = (() => {
+    strike(lying);
+    const bend = (n, x, y = 0, z = 0) => { const b = bones.find((o) => o.name === n); if (b) { b.rotation.x += x; b.rotation.y += y; b.rotation.z += z; } };
+    bend('LeftUpLeg', -1.35); bend('RightUpLeg', -1.2); bend('LeftLeg', 0.35); bend('RightLeg', 0.75); bend('Spine', 0.12); bend('Spine1', 0.15); bend('Neck', 0.3); bend('Head', 0.25);
+    hips.position.y *= 0.17;
+    const p = pose();
+    strike(lying);
+    return p;
+  })();
+  let from = null, spot = null;
+
   const play = (name, more) => { if (playing === name) return; playing = name; anim?.play(name, { fade: 0.25, ...more }); };
   const upright = (x, y, z, yaw) => { figure.position.set(x, y, z); figure.quaternion.setFromAxisAngle(UP, yaw); };
   const android = {
@@ -53,10 +72,11 @@ function makeAndroid(THREE, figure, anim) {
     // where the story has it when nothing's going on: on the table, or standing by it
     rest(scene, awake) {
       if (rested === awake && figure.parent === scene) return;
-      scene.add(figure); figure.visible = true; asleep = !awake; playing = null;
+      scene.add(figure); figure.visible = true; asleep = !awake; playing = null; core.visible = false;
+      anim?.mixer?.stopAllAction();
       sees(awake); android.unit(awake ? 1 : 0);
       if (awake) { upright(LAB.stands.x, 0, LAB.stands.z, 0); play('Idle', { fade: 0 }); anim?.update(0); if (!anim) strike(lying); }
-      else { anim?.mixer?.stopAllAction(); strike(lying); figure.position.copy(bed); figure.quaternion.copy(flat); }
+      else { strike(lying); figure.position.copy(bed); figure.quaternion.copy(flat); }
       rested = awake;
     },
     put(scene, { x, z, yaw = figure.rotation.y }, y) { rested = null; if (figure.parent !== scene) scene.add(figure); figure.visible = true; asleep = false; upright(x, y, z, yaw); play('Idle'); },
@@ -92,11 +112,32 @@ function makeAndroid(THREE, figure, anim) {
       upright(LAB.stands.x, SEAT * (1 - e), LAB.sits.z + (LAB.stands.z - LAB.sits.z) * e, 0);
     },
     hide() { figure.visible = false; },
-    sleep() { asleep = true; sees(false); android.unit(0); },   // stopped where it stands
+    take() { android.unit(0); core.visible = true; },   // out of its chest, into its hand
+    let() { core.visible = false; },
+    // k 0..1: down to the ground where it stands; its light going; and over on its side
+    sit(k) {
+      if (!from || k === 0) { from = pose(); spot = figure.position.clone(); asleep = true; }
+      strike(from, slump, ease(k));
+      if (k >= 1) from = null;
+    },
+    fade(k) { sees(true, 1 - ease(k)); },
+    fall(k) {
+      const e = k * k, yaw = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI);
+      figure.quaternion.copy(yaw).multiply(new THREE.Quaternion().setFromAxisAngle(new V(0, 0, 1), 1.3 * e));
+      figure.position.copy(spot); figure.position.y += 0.13 * e;
+    },
     reset() { rested = null; figure.parent?.remove(figure); },
     update(dt) { if (!asleep && figure.visible) anim?.update(dt); },
   };
   return android;
+}
+
+// the power unit: a small block, lit
+export function powerUnit(THREE) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.05), new THREE.MeshStandardMaterial({ color: '#020305', emissive: '#7cc4ff', emissiveIntensity: 1.6 })),
+    new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.03, 0.062), new THREE.MeshStandardMaterial({ color: '#c9ced6', roughness: 0.4, metalness: 0.6 })));
+  return g;
 }
 
 function makeHeli(THREE, craft) {

@@ -209,7 +209,7 @@ test('the camera tilts up only to make up for being stopped by the ground', () =
 // ---- the sign over the City's door (owner, 2026-12-27) ----
 test('the sign over the door warns you off, and once you have been and come back, no more', () => {
   assert.equal(SIGN.before.join(' '), 'Beware all ye who enter!');
-  assert.equal(SIGN.after.join(' '), 'Beware no more.');
+  assert.equal(SIGN.after.join(' '), 'Beware Nevermore');
 });
 test('left to itself, a load is given up on in under a minute, not left black', async () => {
   const { t, log, run } = trip(() => new Promise(() => {}));
