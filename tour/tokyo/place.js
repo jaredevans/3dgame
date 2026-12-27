@@ -1,0 +1,22 @@
+// The other Tokyo (owner, 2026-12-27): Polyfork's Contemporary Tokyo Downtown, as places.js builds a place from. It isn't
+// one of world-data.js PLACES: no railway comes here. Pure data, no imports.
+
+// its people, the kit's own: kept out of its merged meshes, and never solid (ghosts.js)
+export const PEOPLE = ['office-worker-light-suit', 'teen-in-streetwear', 'tourist-with-backpack', 'elderly-woman-with-umbrella',
+  'food-delivery-rider', 'police-officer', 'station-attendant'];
+
+export const TOKYO = {
+  id: 'tokyo', name: 'Tokyo', kit: 'contemporary-tokyo-downtown-da1b75',
+  centre: { x: 0, z: 0 }, y: 0, rot: 0, size: [128, 144],
+  build: { keep: PEOPLE },
+  passable: PEOPLE,
+  // the glass tower with a flat roof, not the kit's stepped one: there's to be room on it
+  rows: { 'glass-office-tower': { crown: 'flat' } },
+  // where you come in: the middle of the crossing, facing the glass tower
+  arrive: { x: 4, z: 12, yaw: Math.PI },
+};
+
+// a kit's layout with params laid over the rows of some of its parts (rows: { [part key]: params }) -> a new layout, or
+// the same one if there's nothing to lay
+export const layRows = (layout, rows) => (rows
+  ? layout.map((r) => (rows[r.part] ? { ...r, params: { ...r.params, ...rows[r.part] } } : r)) : layout);

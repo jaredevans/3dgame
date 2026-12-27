@@ -18,7 +18,7 @@ export function hdOn(search, bases) {
 // whether the place `id` is built from its kit's HD editions, while HD is on: those of HD_PLACES (owner, 2026-12-26), and
 // any ?hdplace= names (west, or several, or all); ?hdplace=none for none, to compare. (About three times the triangles,
 // in many more materials.)
-export const HD_PLACES = ['city', 'ocean', 'future'];
+export const HD_PLACES = ['city', 'ocean', 'future', 'tokyo'];
 export function hdPlaceOn(id, search, on) {
   const asked = (new URLSearchParams(search).get('hdplace') ?? '').split(',');
   return !!on && !asked.includes('none') && (HD_PLACES.includes(id) || asked.includes(id) || asked.includes('all'));

@@ -1,5 +1,5 @@
 // Loading self-hosted Polyfork kit modules and parts. Every failure names the URL it tried.
-import { kitUrl, PART_BASES } from './config.js';
+import { kitUrl, PART_BASES, KIT_BASE, KIT_CDN } from './config.js';
 import { maskAccount, withTimeout } from './hd-switch.js';
 
 // modules by URL, each imported once. A load that hangs can be given up on (forgetPending(), when the build it was for
@@ -34,10 +34,11 @@ export function makeModules(importer) {
 const modules = makeModules((href) => import(href));
 const absolute = (url) => new URL(url, location.href).href;
 
-// (a file the kit doesn't have on the CDN is a failed load, like any other)
-export function kitModule(kitId, file) {
+// (a file the kit doesn't have on the CDN is a failed load, like any other. cdn: the account CDN to take it from, if not as
+// the tour's own kits are)
+export function kitModule(kitId, file, cdn = KIT_CDN) {
   let url;
-  try { url = absolute(kitUrl(kitId, file)); } catch (err) { return Promise.reject(err); }
+  try { url = absolute(kitUrl(kitId, file, KIT_BASE, cdn)); } catch (err) { return Promise.reject(err); }
   return modules.load(url);
 }
 // a module at a URL of its own, loaded once (kits built from the CDN: places.js), and the URL to import it by now

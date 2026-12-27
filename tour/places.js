@@ -7,6 +7,7 @@ import { PLACES, LEGS, EXTRA_REACH, legRoute } from './world-data.js';
 import { landSampler, LAND_MIN } from './land.js';
 import { groundIndex } from './kit-ground.js';
 import { buildWalkway } from './walkways.js';
+import { layRows } from './tokyo/place.js';
 
 // the triangles of `what` (in the kit's group), in the kit's frame, each wound as a ray from above would meet it, for a
 // lookup (kit-ground.js); near(box): only the meshes and triangles it says yes to, by their box in that frame
@@ -50,9 +51,12 @@ const hdParts = new Map();   // place id -> its HD parts' URLs, by key and by id
 // when it's built (buildPlace, at a standstill) its kit is built from what's here, in one go, with nothing left to come
 // in part-way through. onProgress() as each comes in. What doesn't load is left for buildKit to report (a folder kit
 // goes on without a missing part).
-export async function fetchPlace(id, { onProgress = () => {} } = {}) {
-  const def = PLACES[id];
-  if (KIT_CDN) return fetchCdnPlace(id, def, onProgress);
+// place: the id of one of PLACES, or a definition of its own (tokyo/place.js) with its id, and perhaps cdn (the account CDN
+// its kit comes from, wherever the tour's do) and rows (params laid over its kit's layout, on the CDN only)
+const defOf = (place) => (typeof place === 'string' ? { id: place, ...PLACES[place] } : place);
+export async function fetchPlace(place, { onProgress = () => {} } = {}) {
+  const def = defOf(place), { id } = def, cdn = def.cdn ?? KIT_CDN;
+  if (cdn) return fetchCdnPlace(id, def, cdn, onProgress);
   const get = (file) => kitModule(def.kit, file).then(onProgress, onProgress);
   const helpers = ['kit.mjs', '_internal/merge.mjs', '_internal/stage.mjs', '_internal/clips.mjs', ...(def.build?.city ? ['_internal/city.mjs'] : [])];
   const res = await fetch(new URL(kitUrl(def.kit, 'LAYOUT.json'), location.href).href).catch(() => null);
@@ -69,13 +73,14 @@ export async function fetchPlace(id, { onProgress = () => {} } = {}) {
 // module with it), kept for its build, and each module by the URL buildKit({ base }) imports it by. A layout that can't be
 // had is thrown (no folder to fall back on), naming the URL as a module's failure does
 const cdnLayouts = new Map();   // kit id -> its CDN layout
-const cdnHref = (file) => urlModuleHref(`${KIT_CDN}${file}`);
-async function fetchCdnPlace(id, def, onProgress) {
-  const url = kitUrl(def.kit, 'LAYOUT.json');
+const cdnHref = (cdn, file) => urlModuleHref(`${cdn}${file}`);
+async function fetchCdnPlace(id, def, cdn, onProgress) {
+  const url = kitUrl(def.kit, 'LAYOUT.json', KIT_BASE, cdn);
   const res = await fetch(url).catch((err) => ({ ok: false, statusText: err.message }));
   onProgress();
   if (!res.ok) throw Object.assign(new Error(`the kit's layout: ${res.status ?? ''} ${res.statusText ?? ''}`.trim()), { url });
   const data = await res.json();
+  data.layout = layRows(data.layout, def.rows);
   cdnLayouts.set(def.kit, data);
   const get = (load) => load.then(onProgress, onProgress);
   const parts = partKeys(def, data.layout);
@@ -84,9 +89,9 @@ async function fetchCdnPlace(id, def, onProgress) {
   const ids = new Set([...parts].filter((k) => !hd.has(k)).map((k) => data.parts[k]?.id).filter(Boolean));
   const ground = data.terrain && !def.build?.city && data.layout.some((r) => r?.part === '_terrain') ? [data.terrain] : [];
   await Promise.all([
-    get(kitModule(def.kit, 'kit.mjs')),
-    ...(def.build?.city ? [get(kitModule(def.kit, 'city.mjs'))] : []),
-    ...[...ground, ...[...ids].map((pid) => `${pid}.mjs`)].map((file) => get(urlModule(`${KIT_CDN}${file}`))),
+    get(kitModule(def.kit, 'kit.mjs', cdn)),
+    ...(def.build?.city ? [get(kitModule(def.kit, 'city.mjs', cdn))] : []),
+    ...[...ground, ...[...ids].map((pid) => `${pid}.mjs`)].map((file) => get(urlModule(`${cdn}${file}`))),
   ]);
 }
 
@@ -176,16 +181,16 @@ function deckHeights(kitPlace, def) {
 
 // onProgress(): as each of its kit's parts comes in (most are in already, from fetchPlace), the last just before the kit
 // is built in one go; one that throws stops the build before it begins
-export async function buildPlace(id, { onProgress = null } = {}) {
-  const def = PLACES[id];
-  const { buildKit } = await kitModule(def.kit, 'kit.mjs');
+export async function buildPlace(what, { onProgress = null } = {}) {
+  const def = defOf(what), { id } = def, cdn = def.cdn ?? KIT_CDN;
+  const { buildKit } = await kitModule(def.kit, 'kit.mjs', cdn);
   // where its kit is, and its parts by the URLs fetchPlace loaded them by (a fresh one for any given up on: parts.js
   // makeModules): its folder, by part key; or the account CDN, by part id, from the layout fetchPlace kept
   const hd = hdParts.get(id) ?? new Map();
-  const from = KIT_CDN
-    ? { base: KIT_CDN, kit: def.kit, data: cdnLayouts.get(def.kit), moduleUrl: (partId) => (hd.has(partId) ? urlModuleHref(hd.get(partId)) : cdnHref(`${partId}.mjs`)) }
+  const from = cdn
+    ? { base: cdn, kit: def.kit, data: cdnLayouts.get(def.kit), moduleUrl: (partId) => (hd.has(partId) ? urlModuleHref(hd.get(partId)) : cdnHref(cdn, `${partId}.mjs`)) }
     : { folder: new URL(kitUrl(def.kit, '', KIT_BASE), location.href).href, moduleUrl: (partId) => (hd.has(partId) ? urlModuleHref(hd.get(partId)) : kitModuleHref(def.kit, `${partId}.mjs`)) };
-  if (KIT_CDN && !from.data) throw new Error(`${def.kit}: built before its layout was fetched`);
+  if (cdn && !from.data) throw new Error(`${def.kit}: built before its layout was fetched`);
   const kitPlace = await buildKit({ ...from, ...def.build, onProgress: onProgress && (() => onProgress()) });
   if (hd.size) hdLightPlace(kitPlace.group);
   const group = new THREE.Group();
