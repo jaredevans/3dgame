@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TOKYO, PEOPLE, layRows } from '../tokyo/place.js';
 import { litAt, patchGlow, makeGlow, ALL } from '../tokyo/glow.js';
+import { ARRIVAL, arrivalAt } from '../tokyo/arrival.js';
+import { clockAngles } from '../tokyo/clocks.js';
 import { PLACES } from '../world-data.js';
 import { hdPlaceOn } from '../hd-switch.js';
 import { kitUrl } from '../config.js';
@@ -83,4 +85,22 @@ test('a patched material keeps the kit\'s own hook and its own program, and is p
   assert.equal(ran, 1);
   assert.equal(glass.onBeforeCompile, undefined);
   assert.equal(always.customProgramCacheKey(), 'kit');
+});
+
+// ---- arriving (arrival.js), and the clocks (clocks.js) ----
+test('it begins black, and ends all lit, the tower last', () => {
+  assert.deepEqual(arrivalAt(0), { radius: 0, sky: 0, beacon: 0, done: false });
+  assert.deepEqual(arrivalAt(ARRIVAL), { radius: ALL, sky: 1, beacon: 1, done: true });
+  assert.deepEqual(arrivalAt(ARRIVAL + 5), arrivalAt(ARRIVAL));
+  assert.equal(arrivalAt(ARRIVAL * 0.9).beacon, 0);
+});
+test('it only ever gets lighter, slowly at first', () => {
+  let b = arrivalAt(0);
+  for (let t = 0.1; t <= ARRIVAL; t += 0.1) { const a = arrivalAt(t); assert.ok(a.radius >= b.radius && a.sky >= b.sky); b = a; }
+  assert.ok(arrivalAt(3).radius < 20);
+  assert.ok(arrivalAt(3).radius > 4);
+});
+test('every clock says 3:07', () => {
+  const { hour, minute, second } = clockAngles(), deg = (a) => a * 180 / Math.PI;
+  assert.ok(Math.abs(deg(hour) - 93.5) < 1e-6 && Math.abs(deg(minute) - 42) < 1e-6 && second === 0);
 });
