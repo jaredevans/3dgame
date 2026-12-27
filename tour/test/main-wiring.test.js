@@ -431,3 +431,8 @@ test('Tokyo: the android sits on the floor and against the wall, whatever its po
   assert.match(c, /fade\(k\) \{[^}]*rim\(guttering\(k\)\);/); assert.match(c.match(/\n    rest\([\s\S]*?\n    \},/)[0], /rim\(1\);/, 'lit again on another trip');
   assert.match(read('tokyo/index.js'), /sit: android\.sit, fade: android\.fade, fall: android\.fall/);
 });
+test('Tokyo: each of her screens is drawn as often as guide.js says, by what it last showed', () => {
+  const s = read('tokyo/screens.js');
+  assert.match(s, /it\.due \+= dt \* paintRate\(\{ near, d: b\.d, time: it\.time \}\);/);
+  assert.match(s, /const pose = it\.pose\([^;]*\);\s*it\.time = pose\.time;\s*if \(draw\(it\.map\.image\.data, pose\)\)/);
+});

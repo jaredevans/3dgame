@@ -67,7 +67,7 @@ test('another trip begins as the first did: no dark, no black, no prints, the fl
   assert.deepEqual(places(w.ghosts), first); assert.equal(w.unease.light(ALL).radius, ALL);
   w.run(30); const r = w.unease.light(ALL).radius; w.unease.fly(0); assert.ok(Math.abs(w.unease.light(ALL).radius - r) < 1e-9, 'its own circle, not the last trip\'s');
 });
-test('no ghost you can see ever changes; out of sight, they turn to you; told where to look, you may see any of them', async () => {
+test('while you are led, no ghost you can see ever changes; out of sight, they turn to you; told where to look, you may see any of them', async () => {
   const w = await world(), first = places(w.ghosts), ahead = [0, 1, 2], behind = [3, 4, 5];
   w.player.state.z = 0; w.player.state.x = 0;
   w.run(60, { cut: true, led: true }); assert.deepEqual(places(w.ghosts), first);

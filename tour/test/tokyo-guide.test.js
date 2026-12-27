@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SCREENS, ROOM_SCREENS, WHERE, goalOf, sideOf, makeGuide, makeWays, roomAim, screenSolid, timeOver, painter } from '../tokyo/guide.js';
+import { SCREENS, ROOM_SCREENS, WHERE, goalOf, sideOf, makeGuide, makeWays, roomAim, screenSolid, timeOver, painter, paintRate } from '../tokyo/guide.js';
 import { makeStory, CODE } from '../tokyo/story.js';
 import { SPRITE, VIEW } from '../life/geisha.js';
 import { ROOMS, LOCKED } from '../tokyo/rooms.js';
@@ -209,4 +209,16 @@ test('drawn only while it flashes', () => {
   const sw = SPRITE.w * SPRITE.views, sheet = new Uint8ClampedArray(sw * SPRITE.h * 4).fill(150), draw = painter(sheet), pose = makeGuide(rnd(2))(0, { near: false, gaze: 0, view: null });
   const at = (time) => { const d = new Uint8Array(VIEW.w * VIEW.h * 4); draw(d, { ...pose, time }); return d; };
   assert.ok(at(false).every((v) => v === 150 || v === 255)); assert.ok(at(true).some((v) => v < 60));
+});
+test('walked far away from as it flashes, a screen is not left stuck at 3:07: it is drawn till the flash has gone, and only then left', () => {
+  assert.ok(paintRate({ near: true, d: 5, time: false }) > paintRate({ near: false, d: 40, time: false }) && paintRate({ near: false, d: 40, time: false }) > 1);
+  assert.equal(paintRate({ near: false, d: 90, time: false }), 0);
+  const pose = makeGuide(rnd(8)); let t = 0, up = false, stuck = 0, flashed = 0;
+  for (let k = 0; k < 40; k++) {
+    while (!up) { t += 0.4; up = pose(t, { near: false, gaze: 0, view: null }).time; }   // (near enough to be drawn, till it flashes)
+    flashed++;
+    for (let due = 0, u = 0; u < 5; u += 0.05) { t += 0.05; due += 0.05 * paintRate({ near: false, d: 90, time: up }); if (due >= 1) { due--; up = pose(t, { near: false, gaze: 0, view: null }).time; } }
+    if (up) stuck++;
+  }
+  assert.equal(flashed, 40); assert.equal(stuck, 0);
 });

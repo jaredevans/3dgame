@@ -159,6 +159,10 @@ export function timeOver(data) {
     x0 += w + DOT;
   }
 }
+// how many times a s a screen is drawn: as you're before it; further off; and past SIGHT not at all, once the time isn't up on it
+// (or it would be stuck there). d: m from you; time: what it last showed
+const FPS = 12, IDLE = 2.5, SIGHT = 70;
+export const paintRate = ({ near, d, time }) => (near ? FPS : d < SIGHT || time ? IDLE : 0);
 // what draws her: (data: a screen's pixels, pose) -> whether it did. sheet: her angles (life/future.js geishaSheet), or null: she's never drawn
 export function painter(sheet) {
   if (!sheet) return () => false;

@@ -2,9 +2,8 @@
 // a block a pixel, as a wall of LEDs. They stay lit in the dark, and are seen through it: there's always one to walk to.
 import * as THREE from 'three';
 import { VIEW } from '../life/geisha.js';
-import { SCREENS, ROOM_SCREENS, makeGuide, painter } from './guide.js';
+import { SCREENS, ROOM_SCREENS, makeGuide, painter, paintRate } from './guide.js';
 
-const FPS = 12, IDLE = 2.5, SIGHT = 70;   // pictures a s near you, and further off; m: past this she isn't drawn afresh
 const VERT = `varying vec2 vAt;
 void main() { vAt = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 // uWide: how many of her widths the screen is; past her sides, a dark blue. The gaps between the LEDs fade out with distance
@@ -43,7 +42,9 @@ export function makeScreens(sheet, ways) {
     return it;
   };
   function paint(it, side, near, view) {
-    if (draw(it.map.image.data, it.pose(it.t, { near: !!near, gaze: side, view }))) it.map.needsUpdate = true;
+    const pose = it.pose(it.t, { near: !!near, gaze: side, view });
+    it.time = pose.time;
+    if (draw(it.map.image.data, pose)) it.map.needsUpdate = true;
   }
   const street = SCREENS.map(build), rooms = Object.fromEntries(Object.entries(ROOM_SCREENS).map(([id, s]) => [id, build(s, null)]));
   for (const it of street) group.add(it.g);
@@ -56,7 +57,7 @@ export function makeScreens(sheet, ways) {
       let next = null, most = 0;
       for (const it of room ? [rooms[room]] : street) {
         const b = before(it.s, you), near = b.out > 0.12 && b.d < it.s.near;
-        it.t += dt; it.due += dt * (near ? FPS : b.d < SIGHT ? IDLE : 0);
+        it.t += dt; it.due += dt * paintRate({ near, d: b.d, time: it.time });
         if (it.due >= 1 && it.due > most) { most = it.due; next = { it, near, side: Math.abs(b.right) < 0.22 ? 0 : Math.sign(b.right) }; }
       }
       if (next) { next.it.due = Math.min(1, next.it.due - 1); paint(next.it, next.side, next.near, next.near ? (room ? ways.inRoom(room, story) : ways.view(next.it.i, story)) : null); }
