@@ -23,7 +23,7 @@ export function buildDoor(THREE) {
 // the sign over it (owner, 2026-12-27), as its lines: before you've been through, and once you've come back. A weathered
 // board, lettered by hand, standing out a little from the wall over the door buildDoor makes -> a Mesh, whose
 // userData.write(lines) letters it afresh
-export const SIGN = { before: ['Beware all', 'who enter'], after: ['Beware Nevermore'] };
+export const SIGN = { before: ['Beware all ye', 'who enter'], after: ['Beware Nevermore'] };
 export function buildSign(THREE, lines) {
   const W = 1.7, H = 0.68, cv = document.createElement('canvas'), c = cv.getContext('2d');
   cv.width = 1024; cv.height = Math.round(1024 * H / W);
